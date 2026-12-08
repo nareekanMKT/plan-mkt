@@ -701,3 +701,8 @@ tr.innerHTML='<td class="d">'+fw(r.d)+'</td><td>'+esc(r.t)+lkIc(r)+(r.n?'<span c
 tr.querySelector('button').onclick=function(){editPost(r.id)};tb.appendChild(tr)})}
 var da=drawAll;drawAll=function(){da();drawArt()};drawArt();
 pages.push('art');show()})();</script>
+<script>(function(){var ids=[['sst','SS Testimonial'],['dpt','DP Testimonial'],['dpp','DP Photo lists']],nav=document.getElementById('nav');
+var b=nav.querySelector('[data-p="sst"]');if(!b)return;b.textContent='Testimonial';b.dataset.g='sst dpt dpp';
+['dpt','dpp'].forEach(function(p){var x=nav.querySelector('[data-p="'+p+'"]');if(x)x.remove()});
+ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)return;var d=document.createElement('div');d.className='chips';d.setAttribute('aria-label','เลือกหน้า Testimonial');sec.insertBefore(d,sec.firstChild);
+dd(d,ids,function(){return o[0]},function(v){location.hash=v;window.scrollTo(0,0)})});show()})();</script>
