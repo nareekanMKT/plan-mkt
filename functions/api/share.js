@@ -1,4 +1,4 @@
-const SCRIPT_URL = ''; // set after Apps Script deploy
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxnyucOdzqDkrCCYsK56T6Tfph31XEAvb1tD6gcVvB02_VxrLMuoWn4G0Kxgx1gruKXUQ/exec'; // set after Apps Script deploy
 const KEY = 'sh-4b8e2d7a91c3f650';
 const H = {'content-type':'application/json','cache-control':'no-store'};
 export async function onRequestGet({request}){
@@ -14,3 +14,4 @@ export async function onRequestPost({request}){
   const r = await fetch(SCRIPT_URL,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(b),redirect:'follow'});
   return new Response(await r.text(),{status:r.ok?200:502,headers:H});
 }
+
