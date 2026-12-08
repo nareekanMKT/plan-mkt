@@ -147,6 +147,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <div class="bar-r"><button class="btn pri" id="add-idea">เพิ่มไอเดีย</button></div>
 <div class="tiles" id="ft"></div>
 <div class="chips" id="fs" role="group" aria-label="กรองตามที่มา"></div>
+<div class="chips" id="fm" role="group" aria-label="กรองตามเดือน"></div>
 <div class="chips" id="fr" role="group" aria-label="กรองตามทรีตเมนต์"></div>
 <div class="grid" id="ig"></div>
 <div class="sec"><h3>ห้ามซ้ำ</h3><span>ลงไปแล้ว เช็กจากชีตบันทึกโพสต์ถึง 7 ธ.ค. และคิวไข่มุก ไม่ได้เปิดเพจจริง</span></div>
@@ -240,10 +241,14 @@ fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json()}).then(f
 function chips(el,list,cur,cb){el.innerHTML='';list.forEach(function(o){var b=document.createElement('button');b.className='f';b.textContent=o[1];b.setAttribute('aria-pressed',String(cur()===o[0]));b.onclick=function(){cb(o[0]);Array.prototype.forEach.call(el.children,function(x,i){x.setAttribute('aria-pressed',String(list[i][0]===cur()))})};el.appendChild(b)})}
 function tiles(el,rows){el.innerHTML='';['A','C','V'].forEach(function(f){var n=rows.filter(function(r){return r.f===f}).length;var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="bar" style="background:'+colr(f)+'"></div><div class="n">'+n+'</div><div class="l">'+FN[f]+'</div><div class="l">'+FD[f]+'</div>';el.appendChild(d)})}
 
+var iM='all';var MNAME=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+function mk(r){return r.d?r.d.slice(0,7):'none'}
+function mn(k){return k==='none'?'ยังไม่จัดวัน':MNAME[+k.slice(5,7)-1]+' '+k.slice(0,4)}
+function monthKeys(){var o={};S.P.forEach(function(r){o[mk(r)]=1});return Object.keys(o).sort(function(a,b){return a==='none'?1:b==='none'?-1:(a<b?-1:1)})}
 function drawIdeas(){tiles($('ft'),S.P);var g=$('ig');g.innerHTML='';
-var rows=S.P.filter(function(r){return (iS==='all'||r.src===iS)&&(iT==='all'||r.tr===iT)});
+var rows=S.P.filter(function(r){return (iS==='all'||r.src===iS)&&(iT==='all'||r.tr===iT)&&(iM==='all'||mk(r)===iM)});
 rows.sort(function(a,b){return (a.d||'9')<(b.d||'9')?-1:1});
-rows.forEach(function(r){var d=document.createElement('div');d.className='idea';
+var lastM=null;rows.forEach(function(r){var m=mk(r);if(m!==lastM){lastM=m;var h=document.createElement('div');h.className='mh';h.style.cssText='grid-column:1/-1;font-weight:500;font-size:16px;margin:8px 0 0;padding:8px 2px 0;border-top:1px solid var(--line)';h.textContent=mn(m)+' · '+rows.filter(function(x){return mk(x)===m}).length+' ไอเดีย';g.appendChild(h)}var d=document.createElement('div');d.className='idea';
 d.innerHTML='<div class="t">'+esc(r.t)+'</div><div class="row">'+pill(r.f)+'<span class="tag">'+esc(r.tr)+'</span><span class="tag">'+esc(SRC[r.src]||r.src)+'</span>'+fmt(r.fm)+'</div>'+(r.n?'<div class="dt-h">'+esc(r.n)+'</div>':'')+'<div class="when"><span class="'+(r.d?'':'tag un')+'">'+(r.d?'โพสต์ '+fw(r.d)+(r.code?' · '+esc(r.code):''):'ยังไม่จัดวัน')+'</span><button class="btn sm">'+(r.d?'แก้ไข':'แก้ไข / ใส่วัน')+'</button></div>';
 d.querySelector('button').onclick=function(){editPost(r.id)};g.appendChild(d)});
 if(!g.children.length)g.innerHTML='<div class="note">ไม่มีไอเดียที่ตรงกับตัวกรอง</div>'}
@@ -371,6 +376,7 @@ $('ob-add').onclick=function(){var d=$('ob-d').value,l=$('ob-l').value.trim();if
 
 chips($('fs'),[['all','ที่มาทั้งหมด']].concat(Object.keys(SRC).map(function(k){return [k,SRC[k]]})),function(){return iS},function(v){iS=v;drawIdeas()});
 chips($('fr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return iT},function(v){iT=v;drawIdeas()});
+chips($('fm'),[['all','ทุกเดือน']].concat(monthKeys().map(function(k){return [k,mn(k)]})),function(){return iM},function(v){iM=v;drawIdeas()});
 chips($('sf'),[['all','Funnel ทั้งหมด'],['A','Awareness'],['C','Consideration'],['V','Conversion']],function(){return sF},function(v){sF=v;drawSum()});
 chips($('sr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return sT},function(v){sT=v;drawSum()});
 chips($('sm'),[['all','รูปแบบทั้งหมด'],['v','คลิป'],['a','Artwork'],['p','คลิป + Artwork']],function(){return sM},function(v){sM=v;drawSum()});
