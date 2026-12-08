@@ -728,3 +728,6 @@ var f=document.createElement('div');f.className='add';f.innerHTML='<select aria-
 var add=function(){var t=f.querySelector('input').value.trim();if(!t){f.querySelector('input').focus();return}W().push({d:k,w:f.querySelector('select').value,t:t});changed()};
 f.querySelector('button').onclick=add;f.querySelector('input').onkeydown=function(e){if(e.key==='Enter')add()};g.appendChild(f);det.appendChild(g)};
 drawCal()})();</script>
+<script>(function(){var ids=[['shoot','แพลนถ่าย'],['edit','แพลนตัด'],['task','Task Status']];
+ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)return;var el=sec.querySelector('.chips[aria-label="เลือกหน้า Video"]');if(!el)return;el.style.cssText='';el.setAttribute('role','group');
+chips(el,ids,function(){return o[0]},function(v){location.hash=v;window.scrollTo(0,0)});Array.prototype.forEach.call(el.children,function(b){b.style.cssText='font-size:14px;padding:6px 16px'})})})();</script>
