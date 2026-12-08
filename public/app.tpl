@@ -326,7 +326,7 @@ function drawCal(){var calEl=$('cal');calEl.innerHTML='';
 $('lg1').innerHTML='<span><i style="background:var(--aw)"></i>Awareness</span><span><i style="background:var(--co)"></i>Consideration</span><span><i style="background:var(--cv)"></i>Conversion</span><span>ไอคอนมุมขวา = รูปแบบ · เทา = วันที่ไข่มุกหยุดหรือติดงาน</span>';if(calMode==='shoot')$('lg1').innerHTML='<span>เหลือง = วันถ่าย ตัวอักษรคือรหัสสาขา ตามด้วยจำนวนคลิป</span><span>เทา = ไข่มุกหยุดหรือติดงานอื่น</span>';if(calMode==='all')$('lg1').innerHTML='<span><i style="background:var(--warn)"></i>วันถ่าย</span><span><i style="background:var(--soft)"></i>วันตัด</span><span><i style="background:var(--off)"></i>ไข่มุกหยุดหรือติดงาน</span><span>มุก = ไข่มุก · ชิชา = โพสต์ที่ต้องลงวันนั้น และวันที่ต้องเข้ากอง</span>';if(calMode==='edit')$('lg1').innerHTML='<span>ฟ้า = วันที่ไข่มุกตัดต่อ เลขหลัง # คือเลขคลิป</span><span>กรอบแดง = เกิน 3 คลิปต่อวัน</span><span>เหลือง = วันถ่าย (ไม่ตัด)</span>';
 var byD={};sched().forEach(function(r){(byD[r.d]=byD[r.d]||[]).push(r)});
 var E=edMap(),SH={};S.S.forEach(function(s){SH[s.d]=s});var OF={};S.O.forEach(function(o){OF[o.d]=o.l});
-var MS=[['ธันวาคม 2026',2026,11,2],['มกราคม 2027',2027,0,5]];
+var MS=window.calMS?calMS():[['ธันวาคม 2026',2026,11,2],['มกราคม 2027',2027,0,5]];
 MS.forEach(function(m){var t=document.createElement('div');t.className='cm';t.textContent=m[0];calEl.appendChild(t);
 var g=document.createElement('div');g.className='cg';
 WD.forEach(function(w){var h=document.createElement('div');h.className='ch';h.textContent=w;g.appendChild(h)});
@@ -767,3 +767,8 @@ if(!ob.length)a.appendChild(btn('+ ไข่มุกหยุดวันนี
 document.addEventListener('click',function(e){var tr=e.target.closest&&e.target.closest('#tb tr,#aw-b tr,#tk-b tr');if(!tr||e.target.closest('button,a,input,select,textarea,label'))return;var b=tr.querySelector('button.btn');if(b)b.click()});
 if(curDay&&calMode==='all')showDay(curDay)})();</script>
 <script>(function(){var el=$('cmode');if(!el)return;el.style.cssText='';el.setAttribute('role','group');chips(el,[['all','ปฏิทินงานภาพรวม'],['shoot','ปฏิทินถ่าย'],['edit','ปฏิทินตัด'],['post','ปฏิทินโพสต์']],function(){return calMode},function(v){calMode=v;drawCal()});Array.prototype.forEach.call(el.children,function(b){b.style.cssText='font-size:14px;padding:6px 16px'})})();</script>
+<script>(function(){var t=new Date(),cY=t.getFullYear(),cM=t.getMonth();window.calMS=function(){return [[MNAME[cM]+' '+cY,cY,cM,new Date(cY,cM,1).getDay()]]};var c=$('cmode');if(!c)return;
+var y=document.createElement('div'),m=document.createElement('div');y.setAttribute('aria-label','ปี');m.setAttribute('aria-label','เดือน');c.parentNode.insertBefore(y,c);c.parentNode.insertBefore(m,c);
+var ys={};ys[cY]=1;ys[cY+1]=1;S.P.concat(S.S).forEach(function(r){if(r&&/^\d{4}/.test(r.d||''))ys[r.d.slice(0,4)]=1});
+dd(y,Object.keys(ys).sort().map(function(k){return [k,k]}),function(){return String(cY)},function(v){cY=+v;drawCal()});
+dd(m,MNAME.map(function(n,i){return [String(i),n]}),function(){return String(cM)},function(v){cM=+v;drawCal()});drawCal()})();</script>
