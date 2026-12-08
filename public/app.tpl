@@ -582,6 +582,7 @@ for(var d=1;d<=days;d++){var key=TKM.y+'-'+two(TKM.m)+'-'+two(d);h+='<td style="
 while(cell%7){h+='<td style="background:#ccc;border:1px solid #888"></td>';cell++}
 h+='</tr></tbody></table>';var g=$('tk-g');g.innerHTML=h;
 Array.prototype.forEach.call(g.querySelectorAll('.tkc'),function(el){var open=function(){var rr=TK.filter(function(r){return String(r.row)===el.getAttribute('data-r')})[0];if(rr)editTask(rr)};el.onclick=open;el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
+var plb=$('pl');if(plb&&g.nextSibling!==plb)g.parentNode.insertBefore(plb,g.nextSibling);
 sy.onchange=function(){TKM.y=+sy.value;drawTask()};sm.onchange=function(){TKM.m=+sm.value;drawTask()}};
 if(location.hash==='#task'&&TK.length)drawTask();
 
