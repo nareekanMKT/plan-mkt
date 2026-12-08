@@ -192,6 +192,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <h2 id="h-task">Task Status</h2>
 <p class="lead">งานในชีต Working Schedule - MKT DP (แท็บ Kaimook-2026) แก้สถานะ ใส่ลิงก์งานที่เสร็จ หรือเพิ่มงานที่นี่ ชีตจะอัปเดตตามทันที ถ้าแก้ในชีต กดรีเฟรชที่นี่ก็เห็นตรงกัน</p>
 <div class="bar-r"><button class="btn pri" id="tk-add">เพิ่มงาน</button> <button class="btn" id="tk-rf">รีเฟรชจากชีต</button> <a class="btn" href="https://docs.google.com/spreadsheets/d/1zuiBiwOuoqxA0hyXuJv7licVQXJyZXRGnK9K8PykT0o/edit?gid=1654396933" target="_blank" rel="noopener noreferrer">เปิดชีต</a> <span id="tk-sv" style="font-size:13px;color:var(--mute)"></span></div>
+<div class="bar-r"><label>ปี <select id="tk-y"></select></label> <label>เดือน <select id="tk-m"></select></label></div>
 <div class="tiles" id="tk-t"></div>
 <div class="chips" id="tk-fs" role="group" aria-label="กรองสถานะงาน"></div>
 <div class="chips" id="tk-fp" role="group" aria-label="กรองสถานะโพสต์"></div>
@@ -563,5 +564,20 @@ function plAuto(){
 var _dtOrig=drawTask;drawTask=function(){_dtOrig();drawPlan()};
 window.addEventListener('hashchange',function(){if(location.hash==='#task')drawPlan()});
 drawPlan();
+
+var TKM={y:0,m:0};
+function tkDates(){var cur='';TK.forEach(function(r){var m=/^\s*(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)/.exec(r.d||'');if(m){var yy=+m[3];var y=yy>=100?(yy>2400?yy-543:yy):(yy>=60?2500+yy-543:2000+yy);cur=y+'-'+two(+m[2])+'-'+two(+m[1])}r._dt=cur})}
+var _dtM=drawTask;
+drawTask=function(){var ALL=TK;tkDates();var keys={};ALL.forEach(function(r){if(r._dt)keys[r._dt.slice(0,7)]=1});var ks=Object.keys(keys).sort();
+if(!TKM.y&&ks.length){var now=new Date();var nk=now.getFullYear()+'-'+two(now.getMonth()+1);var pick=keys[nk]?nk:ks[ks.length-1];TKM.y=+pick.slice(0,4);TKM.m=+pick.slice(5)}
+var ys=[];ks.forEach(function(k){var y=+k.slice(0,4);if(ys.indexOf(y)<0)ys.push(y)});
+var ms=ks.filter(function(k){return +k.slice(0,4)===TKM.y}).map(function(k){return +k.slice(5)});if(TKM.m&&ms.length&&ms.indexOf(TKM.m)<0)TKM.m=ms[ms.length-1];
+var sy=$('tk-y'),sm=$('tk-m');sy.innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(y===TKM.y?' selected':'')+'>'+y+'</option>'}).join('');
+sm.innerHTML='<option value="0"'+(TKM.m===0?' selected':'')+'>ทุกเดือน</option>'+ms.map(function(m){return '<option value="'+m+'"'+(m===TKM.m?' selected':'')+'>'+MNAME[m-1]+'</option>'}).join('');
+sy.onchange=function(){TKM.y=+sy.value;drawTask()};sm.onchange=function(){TKM.m=+sm.value;drawTask()};
+TK=ALL.filter(function(r){if(!r._dt)return false;if(+r._dt.slice(0,4)!==TKM.y)return false;return !TKM.m||+r._dt.slice(5,7)===TKM.m});
+try{_dtM()}finally{TK=ALL}};
+if(location.hash==='#task'&&TK.length)drawTask();
+
 </script>
 </body></html>
