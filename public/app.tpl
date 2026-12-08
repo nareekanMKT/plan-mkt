@@ -159,6 +159,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <p class="lead">ทุกโพสต์ที่ใส่วันแล้ว เรียงตามวัน กดแก้ไขที่ท้ายแถวเพื่อเปลี่ยนวัน หัวข้อ Funnel หรือสถานะ</p>
 <div class="bar-r"><button class="btn pri" id="add-post">เพิ่มโพสต์</button></div>
 <div class="tiles" id="st"></div>
+<div class="chips" id="sx" role="group" aria-label="กรองตามเดือน"></div>
 <div class="chips" id="sf" role="group" aria-label="กรอง Funnel"></div>
 <div class="chips" id="sr" role="group" aria-label="กรองทรีตเมนต์"></div>
 <div class="chips" id="sm" role="group" aria-label="กรองรูปแบบ"></div>
@@ -169,6 +170,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <h2 id="h-shoot">แพลนถ่าย</h2>
 <p class="lead">ไข่มุกเป็นทั้งคนถ่ายและคนตัด จึงไม่ตัดในวันถ่าย และตัดวันละไม่เกิน 3 คลิป ถ่ายอาทิตย์ละ 2–3 วัน เลขคลิปต่อจาก 181 ชื่อคลิปตามรูปแบบ VDO DP (สาขา) x ชื่อคอนเทนต์ รหัสสาขา: RS รังสิต, WG เวสต์เกต, RM รามอินทรา, PH พหลโยธิน</p>
 <div class="bar-r"><button class="btn pri" id="add-shoot">เพิ่มวันถ่าย</button></div>
+<div class="chips" id="hx" role="group" aria-label="กรองตามเดือน"></div>
 <div class="sg" id="sg"></div>
 </section>
 
@@ -253,16 +255,23 @@ d.innerHTML='<div class="t">'+esc(r.t)+'</div><div class="row">'+pill(r.f)+'<spa
 d.querySelector('button').onclick=function(){editPost(r.id)};g.appendChild(d)});
 if(!g.children.length)g.innerHTML='<div class="note">ไม่มีไอเดียที่ตรงกับตัวกรอง</div>'}
 
-function drawSum(){var rows=sched();tiles($('st'),rows);
+var sX='all',hX='all';
+function monthKeysOf(a){var o={};a.forEach(function(r){o[mk(r)]=1});return Object.keys(o).sort(function(x,y){return x==='none'?1:y==='none'?-1:(x<y?-1:1)})}
+function lkOk(r){return !!(r&&r.lk&&/^https?:\/\//i.test(r.lk))}
+function lkIc(r){return lkOk(r)?' <a href="'+esc(r.lk)+'" target="_blank" rel="noopener noreferrer" title="เปิดงานที่เสร็จแล้ว">🔗</a>':''}
+function lkRow(r){return lkOk(r)?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><a class="btn sm pri" href="'+esc(r.lk)+'" target="_blank" rel="noopener noreferrer">เปิดงานที่เสร็จแล้ว</a><button class="btn sm" data-u="'+esc(r.lk)+'" onclick="try{navigator.clipboard.writeText(this.dataset.u);this.textContent=\'คัดลอกแล้ว\'}catch(e){}">คัดลอกลิงก์</button></div>':(r.lk?'<div class="dt-h">ลิงก์: '+esc(r.lk)+'</div>':'')}
+function drawSx(){chips($('sx'),[['all','ทุกเดือน']].concat(monthKeysOf(sched()).map(function(k){return [k,mn(k)]})),function(){return sX},function(v){sX=v;drawSum()})}
+function drawHx(){chips($('hx'),[['all','ทุกเดือน']].concat(monthKeysOf(S.S).map(function(k){return [k,mn(k)]})),function(){return hX},function(v){hX=v;drawShoot()})}
+function drawSum(){drawSx();var rows=sched().filter(function(r){return sX==='all'||mk(r)===sX});tiles($('st'),rows);
 var t=$('st'),x=document.createElement('div');x.className='tile';x.innerHTML='<div class="n">'+rows.length+'</div><div class="l">โพสต์ในแผน</div><div class="l">'+rows.filter(function(r){return r.fm==='p'}).length+' โพสต์เป็นคลิปคู่ Artwork</div>';t.appendChild(x);
-var tb=$('tb');tb.innerHTML='';
-rows.filter(function(r){return (sF==='all'||r.f===sF)&&(sT==='all'||r.tr===sT)&&(sM==='all'||r.fm===sM)}).forEach(function(r){var tr=document.createElement('tr');
-tr.innerHTML='<td class="d">'+fw(r.d)+'</td><td>'+esc(r.t)+(r.n?'<span class="sub">'+esc(r.n)+'</span>':'')+'</td><td>'+pill(r.f)+'</td><td>'+esc(r.tr)+'</td><td>'+fmt(r.fm)+'</td><td>'+esc(r.ch)+'</td><td class="st'+(r.st==='รอเช็กคิว'?' warn':'')+'">'+esc(r.st)+'</td><td><button class="btn sm">แก้ไข</button></td>';
+var tb=$('tb');tb.innerHTML='';var lastM=null;
+rows.filter(function(r){return (sF==='all'||r.f===sF)&&(sT==='all'||r.tr===sT)&&(sM==='all'||r.fm===sM)}).forEach(function(r){var m=mk(r);if(m!==lastM){lastM=m;var hr=document.createElement('tr');hr.innerHTML='<td colspan="8" style="font-weight:500;padding-top:14px">'+mn(m)+'</td>';tb.appendChild(hr)}var tr=document.createElement('tr');
+tr.innerHTML='<td class="d">'+fw(r.d)+'</td><td>'+esc(r.t)+lkIc(r)+(r.n?'<span class="sub">'+esc(r.n)+'</span>':'')+'</td><td>'+pill(r.f)+'</td><td>'+esc(r.tr)+'</td><td>'+fmt(r.fm)+'</td><td>'+esc(r.ch)+'</td><td class="st'+(r.st==='รอเช็กคิว'?' warn':'')+'">'+esc(r.st)+'</td><td><button class="btn sm">แก้ไข</button></td>';
 tr.querySelector('button').onclick=function(){editPost(r.id)};tb.appendChild(tr)})}
 
 function edMap(){var m={};S.P.forEach(function(r){if(r.d&&r.ed)(m[r.ed]=m[r.ed]||[]).push(r)});return m}
-function drawShoot(){var sg=$('sg');sg.innerHTML='';
-S.S.slice().sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(s){
+function drawShoot(){drawHx();var sg=$('sg');sg.innerHTML='';var lastH=null;
+S.S.slice().filter(function(s){return hX==='all'||mk(s)===hX}).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(s){if(mk(s)!==lastH){lastH=mk(s);var hh=document.createElement('div');hh.style.cssText='grid-column:1/-1;font-weight:500;font-size:16px;margin:8px 0 0;padding:8px 2px 0;border-top:1px solid var(--line)';hh.textContent=mn(mk(s));sg.appendChild(hh)}
 var clips=S.P.filter(function(r){return r.sh===s.c}).sort(function(a,b){return (+a.code||0)-(+b.code||0)});
 var eds={};clips.forEach(function(r){if(r.ed)eds[r.ed]=1});
 var c=document.createElement('div');c.className='sc';
@@ -309,7 +318,7 @@ if(E[k])notes.push('ไข่มุกตัด: '+E[k].map(function(x){return x
 S.O.forEach(function(o){if(o.d===k)notes.push(o.l)});
 det.innerHTML='<div class="dd">'+fw(k)+'</div>';
 rs.forEach(function(r){var it=document.createElement('div');it.className='item';
-it.innerHTML='<div>'+esc(r.t)+'</div><div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center">'+pill(r.f)+'<span class="tag">'+esc(r.tr)+'</span>'+fmt(r.fm)+'<span class="tag">'+esc(r.ch)+'</span><span class="tag">'+esc(r.st)+'</span><button class="btn sm">แก้ไข</button></div>'+(r.n?'<div class="dt-h">'+esc(r.n)+'</div>':'');
+it.innerHTML='<div>'+esc(r.t)+'</div><div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center">'+pill(r.f)+'<span class="tag">'+esc(r.tr)+'</span>'+fmt(r.fm)+'<span class="tag">'+esc(r.ch)+'</span><span class="tag">'+esc(r.st)+'</span><button class="btn sm">แก้ไข</button></div>'+lkRow(r)+(r.n?'<div class="dt-h">'+esc(r.n)+'</div>':'');
 it.querySelector('button').onclick=function(){editPost(r.id)};det.appendChild(it)});
 if(!rs.length){var p=document.createElement('div');p.className='dt-h';p.textContent='ไม่มีโพสต์วันนี้';det.appendChild(p)}
 if(notes.length){var n=document.createElement('div');n.className='dt-h';n.style.marginTop='8px';n.textContent=notes.join(' · ');det.appendChild(n)}
@@ -339,12 +348,13 @@ openDlg('<h3>'+(id?'แก้ไขโพสต์':'เพิ่มไอเด
 '<div><label for="e-ed">วันตัดต่อ</label><input type="date" id="e-ed" value="'+esc(r.ed)+'"></div>'+
 '<div><label for="e-st">สถานะ</label><select id="e-st">'+opts(STS,r.st)+'</select></div>'+
 '<div class="w"><label for="e-src">ที่มา</label><select id="e-src">'+opts(Object.keys(SRC).map(function(k){return [k,SRC[k]]}),r.src,1)+'</select></div>'+
+'<div class="w"><label for="e-lk">ลิงก์งานที่เสร็จแล้ว (Drive / TikTok / Facebook)</label><input id="e-lk" type="url" placeholder="https://..." value="'+esc(r.lk||'')+'"></div>'+
 '<div class="w"><label for="e-n">โน้ต</label><textarea id="e-n" rows="2">'+esc(r.n)+'</textarea></div></div>'+
 '<div class="acts"><button class="btn pri" id="e-ok">บันทึก</button><button class="btn" id="e-cx">ยกเลิก</button><span class="sp"></span>'+(id?'<button class="btn bad" id="e-del">ลบ</button>':'')+'</div>');
 $('e-cx').onclick=closeDlg;
 $('e-ok').onclick=function(){var t=$('e-t').value.trim();if(!t){$('e-t').focus();$('e-t').setAttribute('placeholder','ใส่หัวข้อก่อน');return}
 var o=id?r:{id:'n'+Date.now().toString(36)};
-o.t=t;o.d=$('e-d').value;o.f=$('e-f').value;o.tr=$('e-tr').value;o.fm=$('e-fm').value;o.ty=$('e-ty').value.trim();o.ch=$('e-ch').value;o.code=$('e-code').value.trim();o.sh=$('e-sh').value;o.ed=$('e-ed').value;o.st=$('e-st').value;o.src=$('e-src').value;o.n=$('e-n').value.trim();
+o.t=t;o.d=$('e-d').value;o.f=$('e-f').value;o.tr=$('e-tr').value;o.fm=$('e-fm').value;o.ty=$('e-ty').value.trim();o.ch=$('e-ch').value;o.code=$('e-code').value.trim();o.sh=$('e-sh').value;o.ed=$('e-ed').value;o.st=$('e-st').value;o.src=$('e-src').value;o.n=$('e-n').value.trim();o.lk=$('e-lk').value.trim();
 if(!id)S.P.push(o);closeDlg();changed()};
 if(id)$('e-del').onclick=function(){var b=$('e-del');if(b.dataset.s){S.P.splice(S.P.indexOf(r),1);closeDlg();changed()}else{b.dataset.s='1';b.textContent='ยืนยันลบ'}}}
 function editShoot(c,day){
