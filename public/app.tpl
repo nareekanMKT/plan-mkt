@@ -782,3 +782,20 @@ var oS=tkSend;tkSend=function(b,ok){oS(b,ok);if(b&&b.op==='add'&&b.f&&tkUrl(b.f.
 var oD=drawTask;drawTask=function(){oD();Array.prototype.forEach.call(document.querySelectorAll('#tk-b tr'),function(tr){var a=tr.querySelector('.c-l a'),td=tr.children[1];if(!a||!td||tr.querySelector('.ln-s'))return;var t=td.firstChild&&td.firstChild.nodeType===3?td.firstChild.nodeValue:td.textContent;
 var s=document.createElement('a');s.className='ln-s';s.href='#';s.textContent='ส่ง LINE';s.style.cssText='display:block;margin-top:4px;color:#06c755;font-weight:500';s.onclick=function(e){e.preventDefault();lineAsk(t,a.getAttribute('href'))};a.parentNode.appendChild(s)})};
 if(location.hash==='#task'&&TK.length)drawTask()})();</script>
+<style>.cpb{margin-left:8px;font-size:12px;padding:2px 10px;white-space:nowrap}.cpw{flex:0 0 auto}#shs pre{white-space:pre-wrap;font:inherit;margin:8px 0 0;line-height:1.7}</style>
+<script>(function(){function copy(t,b){var done=function(){var o=b.textContent;b.textContent='คัดลอกแล้ว';setTimeout(function(){b.textContent=o},1500)};
+if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,function(){fb()})}else fb();
+function fb(){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}}
+function cbtn(fn){var b=document.createElement('button');b.className='btn sm cpb';b.type='button';b.textContent='คัดลอก';b.onclick=function(e){e.stopPropagation();copy(fn(),b)};return b}
+function cardText(c){var h=c.querySelector('header');var L=[Array.prototype.map.call(h.querySelectorAll('span:not(.cpw)'),function(s){return s.textContent.trim()}).filter(Boolean).join(' · ')];
+var m=c.querySelector(':scope > .meta');if(m&&m.textContent.trim())L.push(m.textContent.trim());
+c.querySelectorAll('ol li').forEach(function(li){var b=li.querySelector('b'),s=li.querySelector('span');if(!b||!s)return;var x=s.cloneNode(true);var sm=x.querySelector('small');var sub=sm?sm.textContent.trim():'';if(sm)sm.remove();L.push(b.textContent.trim()+' '+x.textContent.replace(/\s+/g,' ').trim()+(sub?' ('+sub+')':''))});return L.join('\n')}
+function deco(id){var g=$(id);if(!g)return;g.querySelectorAll('.sc').forEach(function(c){var h=c.querySelector('header');if(!h||h.querySelector('.cpb'))return;var w=document.createElement('span');w.className='cpw';w.appendChild(cbtn(function(){return cardText(c)}));h.appendChild(w)})}
+var oS=drawShoot;drawShoot=function(){oS();deco('sg')};var oE=drawEdit;drawEdit=function(){oE();deco('ep')};
+function be(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+two((+p[0]+543)%100)}
+var oC=drawCal;drawCal=function(){oC();var x=$('shs');if(x)x.remove();if(calMode!=='shoot')return;var cm=document.querySelector('#cal .cm');if(!cm)return;var mt=cm.textContent.trim().split(' '),mi=MNAME.indexOf(mt[0]),yy=+mt[1];if(mi<0)return;var key=yy+'-'+two(mi+1);
+var ss=S.S.filter(function(s){return (s.d||'').slice(0,7)===key}).sort(function(a,b){return a.d<b.d?-1:1});
+var txt=ss.map(function(s){var pre=(s.c==='SS'||/งาน SS/.test(s.who||''))?'SS':'DP';return be(s.d)+' - '+pre+' ('+(s.bc||'-')+')'+(s.who?' '+String(s.who).replace(/\s+/g,' ').trim():'')}).join('\n');
+var box=document.createElement('div');box.id='shs';box.className='item';box.style.cssText='margin-top:14px';box.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>สรุปวันถ่าย '+esc(cm.textContent)+' ('+ss.length+' วัน)</b></div><pre>'+(ss.length?esc(txt):'<span class="dt-h">เดือนนี้ยังไม่มีวันถ่าย</span>')+'</pre>';
+if(ss.length)box.firstChild.appendChild(cbtn(function(){return txt}));$('cal').parentNode.insertBefore(box,$('cal').nextSibling)};
+drawShoot();drawEdit();drawCal()})();</script>
