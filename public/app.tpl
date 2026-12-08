@@ -248,7 +248,7 @@ function mk(r){return r.d?r.d.slice(0,7):'none'}
 function mn(k){return k==='none'?'ยังไม่จัดวัน':MNAME[+k.slice(5,7)-1]+' '+k.slice(0,4)}
 function monthKeys(){var o={};S.P.forEach(function(r){o[mk(r)]=1});return Object.keys(o).sort(function(a,b){return a==='none'?1:b==='none'?-1:(a<b?-1:1)})}
 function drawIdeas(){tiles($('ft'),S.P);var g=$('ig');g.innerHTML='';
-var rows=S.P.filter(function(r){return (iS==='all'||r.src===iS)&&(iT==='all'||r.tr===iT)&&(iM==='all'||mk(r)===iM)});
+var rows=S.P.filter(function(r){return (iS==='all'||r.src===iS)&&(iT==='all'||r.tr===iT)&&mm(r,iM)});
 rows.sort(function(a,b){return (a.d||'9')<(b.d||'9')?-1:1});
 var lastM=null;rows.forEach(function(r){var m=mk(r);if(m!==lastM){lastM=m;var h=document.createElement('div');h.className='mh';h.style.cssText='grid-column:1/-1;font-weight:500;font-size:16px;margin:8px 0 0;padding:8px 2px 0;border-top:1px solid var(--line)';h.textContent=mn(m)+' · '+rows.filter(function(x){return mk(x)===m}).length+' ไอเดีย';h.style.cursor='pointer';h.title='กดเพื่อดูเฉพาะเดือนนี้';h.onclick=function(){iM=m;drawFm();drawIdeas()};g.appendChild(h)}var d=document.createElement('div');d.className='idea';
 d.innerHTML='<div class="t">'+esc(r.t)+'</div><div class="row">'+pill(r.f)+'<span class="tag">'+esc(r.tr)+'</span><span class="tag">'+esc(SRC[r.src]||r.src)+'</span>'+fmt(r.fm)+'</div>'+(r.n?'<div class="dt-h">'+esc(r.n)+'</div>':'')+'<div class="when"><span class="'+(r.d?'':'tag un')+'">'+(r.d?'โพสต์ '+fw(r.d)+(r.code?' · '+esc(r.code):''):'ยังไม่จัดวัน')+'</span><button class="btn sm">'+(r.d?'แก้ไข':'แก้ไข / ใส่วัน')+'</button></div>';
@@ -256,14 +256,21 @@ d.querySelector('button').onclick=function(){editPost(r.id)};g.appendChild(d)});
 if(!g.children.length)g.innerHTML='<div class="note">ไม่มีไอเดียที่ตรงกับตัวกรอง</div>'}
 
 var sX='all',hX='all';
-function monthSel(el,list,cur,cb){el.innerHTML='';var l=document.createElement('label');l.textContent='เลือกเดือน';l.style.cssText='font-size:13px;color:var(--mute);margin-right:8px';var s=document.createElement('select');s.setAttribute('aria-label','เลือกเดือน');s.style.cssText='padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;min-width:190px';list.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===cur())op.selected=true;s.appendChild(op)});s.onchange=function(){cb(s.value)};el.appendChild(l);el.appendChild(s)}
+function mm(r,v){if(v==='all')return true;if(v==='none')return !r.d;if(!r.d)return false;var p=v.split('-'),y=p[0],m=p[1];return (!y||r.d.slice(0,4)===y)&&(!m||r.d.slice(5,7)===m)}
+function monthSel(el,list,cur,cb){el.innerHTML='';el.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap';var ys={},hasNone=false;list.forEach(function(o){if(/^\d{4}-/.test(o[0]))ys[o[0].slice(0,4)]=1;if(o[0]==='none')hasNone=true});
+var v=cur(),y=v==='none'?'none':(v==='all'?'':v.split('-')[0]),m=(v==='all'||v==='none')?'':(v.split('-')[1]||'');
+function mkSel(lab,opts,val,on){var w=document.createElement('label');w.style.cssText='display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)';w.appendChild(document.createTextNode(lab));var s=document.createElement('select');s.setAttribute('aria-label',lab);s.style.cssText='width:auto;flex:0 0 auto;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;color:var(--ink)';opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===val)op.selected=true;s.appendChild(op)});s.onchange=function(){on(s.value)};w.appendChild(s);return [w,s]}
+var yo=[['','ทุกปี']].concat(Object.keys(ys).sort().map(function(k){return [k,k]}));if(hasNone)yo.push(['none','ยังไม่จัดวัน']);
+var mo=[['','ทุกเดือน']].concat(MNAME.map(function(n,i){return [('0'+(i+1)).slice(-2),n]}));
+function go(){var yy=ys1.value,mmv=ms1.value;cb(yy==='none'?'none':(!yy&&!mmv?'all':(yy+'-'+mmv)))}
+var a=mkSel('ปี',yo,y,function(){go()}),b=mkSel('เดือน',mo,m,function(){go()});var ys1=a[1],ms1=b[1];if(y==='none')ms1.disabled=true;el.appendChild(a[0]);el.appendChild(b[0])}
 function monthKeysOf(a){var o={};a.forEach(function(r){o[mk(r)]=1});return Object.keys(o).sort(function(x,y){return x==='none'?1:y==='none'?-1:(x<y?-1:1)})}
 function lkOk(r){return !!(r&&r.lk&&/^https?:\/\//i.test(r.lk))}
 function lkIc(r){return lkOk(r)?' <a href="'+esc(r.lk)+'" target="_blank" rel="noopener noreferrer" title="เปิดงานที่เสร็จแล้ว">🔗</a>':''}
 function lkRow(r){return lkOk(r)?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><a class="btn sm pri" href="'+esc(r.lk)+'" target="_blank" rel="noopener noreferrer">เปิดงานที่เสร็จแล้ว</a><button class="btn sm" data-u="'+esc(r.lk)+'" onclick="try{navigator.clipboard.writeText(this.dataset.u);this.textContent=\'คัดลอกแล้ว\'}catch(e){}">คัดลอกลิงก์</button></div>':(r.lk?'<div class="dt-h">ลิงก์: '+esc(r.lk)+'</div>':'')}
 function drawSx(){monthSel($('sx'),[['all','ทุกเดือน']].concat(monthKeysOf(sched()).map(function(k){return [k,mn(k)]})),function(){return sX},function(v){sX=v;drawSum()})}
 function drawHx(){monthSel($('hx'),[['all','ทุกเดือน']].concat(monthKeysOf(S.S).map(function(k){return [k,mn(k)]})),function(){return hX},function(v){hX=v;drawShoot()})}
-function drawSum(){drawSx();var rows=sched().filter(function(r){return sX==='all'||mk(r)===sX});tiles($('st'),rows);
+function drawSum(){drawSx();var rows=sched().filter(function(r){return mm(r,sX)});tiles($('st'),rows);
 var t=$('st'),x=document.createElement('div');x.className='tile';x.innerHTML='<div class="n">'+rows.length+'</div><div class="l">โพสต์ในแผน</div><div class="l">'+rows.filter(function(r){return r.fm==='p'}).length+' โพสต์เป็นคลิปคู่ Artwork</div>';t.appendChild(x);
 var tb=$('tb');tb.innerHTML='';var lastM=null;
 rows.filter(function(r){return (sF==='all'||r.f===sF)&&(sT==='all'||r.tr===sT)&&(sM==='all'||r.fm===sM)}).forEach(function(r){var m=mk(r);if(m!==lastM){lastM=m;var hr=document.createElement('tr');hr.innerHTML='<td colspan="8" style="font-weight:500;padding-top:14px">'+mn(m)+'</td>';tb.appendChild(hr)}var tr=document.createElement('tr');
@@ -272,7 +279,7 @@ tr.querySelector('button').onclick=function(){editPost(r.id)};tb.appendChild(tr)
 
 function edMap(){var m={};S.P.forEach(function(r){if(r.d&&r.ed)(m[r.ed]=m[r.ed]||[]).push(r)});return m}
 function drawShoot(){drawHx();var sg=$('sg');sg.innerHTML='';var lastH=null;
-S.S.slice().filter(function(s){return hX==='all'||mk(s)===hX}).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(s){if(mk(s)!==lastH){lastH=mk(s);var hh=document.createElement('div');hh.style.cssText='grid-column:1/-1;font-weight:500;font-size:16px;margin:8px 0 0;padding:8px 2px 0;border-top:1px solid var(--line)';hh.textContent=mn(mk(s));sg.appendChild(hh)}
+S.S.slice().filter(function(s){return mm(s,hX)}).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(s){if(mk(s)!==lastH){lastH=mk(s);var hh=document.createElement('div');hh.style.cssText='grid-column:1/-1;font-weight:500;font-size:16px;margin:8px 0 0;padding:8px 2px 0;border-top:1px solid var(--line)';hh.textContent=mn(mk(s));sg.appendChild(hh)}
 var clips=S.P.filter(function(r){return r.sh===s.c}).sort(function(a,b){return (+a.code||0)-(+b.code||0)});
 var eds={};clips.forEach(function(r){if(r.ed)eds[r.ed]=1});
 var c=document.createElement('div');c.className='sc';
