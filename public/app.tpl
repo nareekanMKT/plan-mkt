@@ -443,7 +443,7 @@ var tl=$('tk-t');tl.innerHTML='';[['Approved',cnt['Approved']||0],['Editing',cnt
 chips($('tk-fs'),[['all','งานทุกสถานะ']].concat(TK_ST.map(function(s){return [s,s]})),function(){return tkF.s},function(v){tkF.s=v;drawTask()});
 chips($('tk-fp'),[['all','โพสต์ทั้งหมด']].concat(TK_PS.map(function(s){return [s,s]})),function(){return tkF.p},function(v){tkF.p=v;drawTask()});
 var q=tkF.q.toLowerCase();var rows=TK.filter(function(r){return (tkF.s==='all'||r.s===tkF.s)&&(tkF.p==='all'||r.p===tkF.p)&&(!q||(r.t+' '+r.n+' '+r.c+' '+r.e).toLowerCase().indexOf(q)>=0)});
-rows.sort(function(a,b){return (+b.n||0)-(+a.n||0)||b.row-a.row});
+rows.sort(function(a,b){return (+a.n||0)-(+b.n||0)||a.row-b.row});
 var tb=$('tk-b');tb.innerHTML='';
 rows.forEach(function(r){var tr=document.createElement('tr');
 tr.innerHTML='<td class="d">'+esc(r.n)+'</td><td>'+esc(r.t)+(r.d?'<span class="sub">ส่งงาน '+esc(r.d)+'</span>':'')+'</td><td>'+esc(r.c)+'</td><td>'+esc(r.e)+'</td><td class="c-s"></td><td class="c-l"></td><td class="c-p"></td><td><button class="btn sm">แก้ไข</button></td>';
