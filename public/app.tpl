@@ -139,6 +139,9 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <button data-p="edit">แพลนตัด</button>
 <button data-p="task">Task Status</button>
 <button data-p="share">SHARE Calendar</button>
+<button data-p="sst">SS Testimonial</button>
+<button data-p="dpt">DP Testimonial</button>
+<button data-p="dpp">DP Photo lists</button>
 </nav>
 </div></header>
 <main class="wrap">
@@ -210,6 +213,9 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <div id="sh-lg" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
 <div id="sh-g" style="overflow-x:auto"></div>
 </section>
+<section class="page" id="p-sst"></section>
+<section class="page" id="p-dpt"></section>
+<section class="page" id="p-dpp"></section>
 <section class="page" id="p-calendar" aria-labelledby="h-calendar">
 <h2 id="h-calendar">ปฏิทินงาน</h2>
 <p class="lead">เลือกดูได้ 4 แบบ: ภาพรวมว่าแต่ละวันชิชาและไข่มุกทำอะไร ปฏิทินถ่าย ปฏิทินตัด และปฏิทินโพสต์ กดที่วันเพื่อดูรายละเอียดของวันนั้น</p>
@@ -435,7 +441,7 @@ dd($('sm'),[['all','รูปแบบทั้งหมด'],['v','คลิป
 dd($('cmode'),[['all','ปฏิทินงานภาพรวม'],['shoot','ปฏิทินถ่าย'],['edit','ปฏิทินตัด'],['post','ปฏิทินโพสต์']],function(){return calMode},function(v){calMode=v;drawCal()});
 drawAll();
 
-var pages=['ideas','summary','shoot','edit','calendar','task','share'];
+var pages=['ideas','summary','shoot','edit','calendar','task','share','sst','dpt','dpp'];
 function show(){var h=(location.hash||'').replace('#','');if(pages.indexOf(h)<0)h='calendar';
 pages.forEach(function(p){$('p-'+p).classList.toggle('on',p===h)});
 Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){if(b.dataset.p===h||(b.dataset.g||'').split(' ').indexOf(h)>=0)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
@@ -638,6 +644,20 @@ Array.prototype.forEach.call(g.querySelectorAll('.shn'),function(el){el.onclick=
 $('sh-rf').onclick=function(){shGet(SH.y,SH.m)};
 window.addEventListener('hashchange',function(){if(location.hash==='#share'&&!SH.data)shInit()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#share'&&SH.y)shGet(SH.y,SH.m,true)});
+/*TB*/
+var TBS=[{p:'sst',t:'SS Testimonial',gid:1394836363,sub:'ชีต SS Testimonial (Smile Signature) รายชื่อเคสรีวิว/อินฟลูเอนเซอร์'},{p:'dpt',t:'DP Testimonial',gid:1531684820,sub:'ชีต DP Testimonial (Dental Planet) รายชื่อเคสรีวิว/อินฟลูเอนเซอร์'},{p:'dpp',t:'DP Photo lists',gid:1330492082,sub:'ชีต DP Photo lists รายการรูปคนไข้ / Before-After ที่เก็บไว้'}];
+var TBD={};
+function tbCfg(k){return TBS.filter(function(x){return x.p===k})[0]}
+function tbSay(k,m,bad){var e=$('tb-sv-'+k);if(e){e.textContent=m;e.style.color=bad?'#b00020':'var(--mute)'}}
+function tbPost(k,body){body.t=tbCfg(k).t;tbSay(k,'กำลังบันทึกลงชีต...');return fetch('/api/share',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j.error){tbSay(k,j.error==='stale'?'ข้อมูลในชีตเปลี่ยนไปแล้ว กรุณารีเฟรชแล้วลองใหม่':'บันทึกไม่สำเร็จ: '+j.error,true);tbGet(k,true);return false}return tbGet(k,true).then(function(){tbSay(k,'บันทึกแล้ว '+new Date().toLocaleTimeString('th-TH'));return true})}).catch(function(){tbSay(k,'เชื่อมต่อไม่ได้',true);return false})}
+function tbGet(k,quiet){if(!quiet)tbSay(k,'กำลังโหลดจากชีต...');return fetch('/api/share?t='+encodeURIComponent(tbCfg(k).t)+'&_='+Date.now()).then(function(r){return r.json()}).then(function(j){if(j.error){tbSay(k,'โหลดไม่สำเร็จ: '+j.error,true);return}var rows=j.rows.filter(function(r){for(var i=0;i<r.v.length;i++){if(!r.f[i]&&String(r.v[i]).trim()!=='')return true}return false});var d=TBD[k]||{lim:100,q:''};d.head=j.head;d.rows=rows;TBD[k]=d;tbDraw(k);if(!quiet)tbSay(k,'โหลดแล้ว '+rows.length+' แถว')}).catch(function(){tbSay(k,'เชื่อมต่อไม่ได้',true)})}
+function tbInit(k){if(!TBD[k]||!TBD[k].rows)tbGet(k)}
+function tbShell(c){var k=c.p;var el=$('p-'+k);el.setAttribute('aria-labelledby','h-'+k);el.innerHTML='<h2 id="h-'+k+'">'+esc(c.t)+'</h2><p class="lead">'+esc(c.sub)+' กดที่แถวเพื่อแก้ไข หรือกด + เพิ่มรายการ ชีตจะอัปเดตตามทันที</p><div class="bar-r"><button class="btn" id="tb-rf-'+k+'">รีเฟรชจากชีต</button> <a class="btn" href="https://docs.google.com/spreadsheets/d/13MtEK7fkVfTcOAh_nwFWuWXhbeTAbtP3VfJHv0IbC-Q/edit#gid='+c.gid+'" target="_blank" rel="noopener noreferrer">เปิดชีต</a> <button class="btn pri" id="tb-add-'+k+'">+ เพิ่มรายการ</button> <span id="tb-sv-'+k+'" style="font-size:13px;color:var(--mute)"></span></div><div class="bar-r"><input id="tb-q-'+k+'" type="search" placeholder="ค้นหา..." style="min-width:200px"> <span id="tb-n-'+k+'" style="font-size:13px;color:var(--mute)"></span></div><div id="tb-g-'+k+'" style="overflow-x:auto"></div>';$('tb-rf-'+k).onclick=function(){tbGet(k)};$('tb-add-'+k).onclick=function(){tbEdit(k,0)};$('tb-q-'+k).oninput=function(){var d=TBD[k]||{};d.q=this.value.toLowerCase();d.lim=100;TBD[k]=d;tbDraw(k)}}
+function tbDraw(k){var d=TBD[k];if(!d||!d.rows)return;var g=$('tb-g-'+k);if(!g)return;var q=d.q||'';var rows=d.rows.filter(function(r){return !q||r.v.join(' ').toLowerCase().indexOf(q)>=0}).slice().reverse();var tot=rows.length;rows=rows.slice(0,d.lim||100);var nc=Math.min(d.head.length,k==='dpp'?6:8);var h='<table style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr>';for(var i=0;i<nc;i++)h+='<th style="text-align:left;padding:6px 8px;background:#e8f1fb;border:1px solid #cfd8e3;white-space:nowrap">'+esc(d.head[i])+'</th>';h+='<th style="padding:6px 8px;background:#e8f1fb;border:1px solid #cfd8e3"></th></tr></thead><tbody>';rows.forEach(function(r){h+='<tr data-r="'+r.row+'" style="cursor:pointer">';for(var i=0;i<nc;i++){var x=String(r.v[i]);h+='<td style="padding:5px 8px;border:1px solid #e0e6ee;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x)+'">'+esc(x)+'</td>'}h+='<td style="padding:5px 8px;border:1px solid #e0e6ee"><button class="btn" data-e="'+r.row+'">แก้ไข</button></td></tr>'});h+='</tbody></table>';if(tot>rows.length)h+='<p><button class="btn" id="tb-more-'+k+'">แสดงเพิ่ม ('+(tot-rows.length)+' แถวที่เหลือ)</button></p>';g.innerHTML=h;$('tb-n-'+k).textContent='ทั้งหมด '+tot+' แถว (เรียงใหม่สุดไว้บน)';Array.prototype.forEach.call(g.querySelectorAll('tr[data-r]'),function(tr){tr.onclick=function(){tbEdit(k,+tr.getAttribute('data-r'))}});var mb=$('tb-more-'+k);if(mb)mb.onclick=function(){d.lim=(d.lim||100)+200;tbDraw(k)}}
+function tbEdit(k,row){var d=TBD[k];if(!d||!d.rows)return;var r=null;if(row){r=d.rows.filter(function(x){return x.row===row})[0];if(!r)return}var h='<h3>'+(r?'แก้ไขรายการ (แถว '+r.row+')':'เพิ่มรายการใหม่')+' - '+esc(tbCfg(k).t)+'</h3><div class="fg" style="max-height:60vh;overflow:auto">';d.head.forEach(function(name,i){var v=r?String(r.v[i]):'';var ro=r&&r.f[i];var long=v.length>45||v.indexOf('\n')>=0;var dl='';if(/^(type|types|status|branch)\s*$/i.test(String(name).trim())){var seen={};d.rows.forEach(function(x){var s=String(x.v[i]).trim();if(s)seen[s]=1});var ks=Object.keys(seen);if(ks.length<=14)dl=ks}h+='<label for="tb-f'+i+'">'+esc(name)+(ro?' (สูตร แก้ในชีตเท่านั้น)':'')+'</label>';if(long)h+='<textarea id="tb-f'+i+'" rows="3"'+(ro?' disabled':'')+'>'+esc(v)+'</textarea>';else h+='<input id="tb-f'+i+'" value="'+esc(v)+'"'+(ro?' disabled':'')+(dl?' list="tb-dl'+i+'"':'')+'>'+(dl?'<datalist id="tb-dl'+i+'">'+dl.map(function(s){return'<option value="'+esc(s)+'">'}).join('')+'</datalist>':'')});h+='</div><div class="acts">'+(r?'<button class="btn" id="tb-del" style="margin-right:auto;color:#b00020">ลบรายการ</button>':'')+'<button class="btn" id="tb-cx">ยกเลิก</button><button class="btn pri" id="tb-ok">บันทึก</button></div>';openDlg(h);$('tb-cx').onclick=closeDlg;$('tb-ok').onclick=function(){var vals=d.head.map(function(n,i){var e=$('tb-f'+i);return e&&!e.disabled?e.value:null});closeDlg();if(r)tbPost(k,{op:'row',row:r.row,values:vals,old:[r.v[0]]});else{var any=vals.some(function(x){return x});if(!any){tbSay(k,'ยังไม่ได้กรอกข้อมูล',true);return}tbPost(k,{op:'add',values:vals})}};var db=$('tb-del');if(db)db.onclick=function(){if(!confirm('ลบรายการนี้ออกจากชีต? (จะล้างข้อมูลแถวนั้น)'))return;closeDlg();tbPost(k,{op:'delete',row:r.row,old:[r.v[0]]})}}
+TBS.forEach(function(c){tbShell(c)});
+window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(tbCfg(h))tbInit(h)});
+(function(){var h=(location.hash||'').replace('#','');if(tbCfg(h))tbInit(h)})();
 if(location.hash==='#share')shInit();
 
 </script>
