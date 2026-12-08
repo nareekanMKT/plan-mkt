@@ -133,17 +133,17 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <header class="top"><div class="wrap">
 <div class="brand"><b>MKT DP</b><span>แพลนคอนเทนต์การตลาด</span><span id="sv" aria-live="polite"></span></div>
 <nav class="nav" id="nav" aria-label="หน้าทำงาน">
-<button data-p="ideas"><i>1</i>คิดคอนเทนต์</button>
-<button data-p="summary"><i>2</i>สรุปคอนเทนต์</button>
-<button data-p="shoot"><i>3</i>แพลนถ่าย</button>
-<button data-p="edit"><i>4</i>แพลนตัด</button>
-<button data-p="calendar"><i>5</i>ปฏิทิน</button>
-<button data-p="task"><i>6</i>Task Status</button>
+<button data-p="calendar">ปฏิทินงาน</button>
+<button data-p="ideas" data-g="ideas summary">คอนเทนต์</button>
+<button data-p="shoot">แพลนถ่าย</button>
+<button data-p="edit">แพลนตัด</button>
+<button data-p="task">Task Status</button>
 </nav>
 </div></header>
 <main class="wrap">
 
 <section class="page" id="p-ideas" aria-labelledby="h-ideas">
+<div class="chips subp" aria-label="เลือกหน้าคอนเทนต์"></div>
 <h2 id="h-ideas">คิดคอนเทนต์</h2>
 <p class="lead">คิดไอเดียเพิ่ม แก้ หรือลบได้เลย ไอเดียที่ใส่วันแล้วจะเข้าไปอยู่ในหน้าสรุปคอนเทนต์และปฏิทินโดยอัตโนมัติ</p>
 <div class="bar-r"><button class="btn pri" id="add-idea">เพิ่มไอเดีย</button></div>
@@ -157,6 +157,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 </section>
 
 <section class="page" id="p-summary" aria-labelledby="h-summary">
+<div class="chips subp" aria-label="เลือกหน้าคอนเทนต์"></div>
 <h2 id="h-summary">สรุปคอนเทนต์</h2>
 <p class="lead">ทุกโพสต์ที่ใส่วันแล้ว เรียงตามวัน กดแก้ไขที่ท้ายแถวเพื่อเปลี่ยนวัน หัวข้อ Funnel หรือสถานะ</p>
 <div class="bar-r"><button class="btn pri" id="add-post">เพิ่มโพสต์</button></div>
@@ -201,8 +202,8 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 </section>
 
 <section class="page" id="p-calendar" aria-labelledby="h-calendar">
-<h2 id="h-calendar">ปฏิทิน</h2>
-<p class="lead">สลับดูได้ 3 แบบ: ปฏิทินโพสต์ ปฏิทินถ่าย ปฏิทินตัด กดที่วันเพื่อดูรายละเอียดและแก้ไขของวันนั้น</p>
+<h2 id="h-calendar">ปฏิทินงาน</h2>
+<p class="lead">เลือกดูได้ 4 แบบ: ภาพรวมว่าแต่ละวันชิชาและไข่มุกทำอะไร ปฏิทินถ่าย ปฏิทินตัด และปฏิทินโพสต์ กดที่วันเพื่อดูรายละเอียดของวันนั้น</p>
 <div class="chips" id="cmode" role="group" aria-label="มุมมองปฏิทิน"></div>
 <div class="lg" id="lg1"></div>
 <div id="cal"></div>
@@ -223,7 +224,7 @@ var STS=['ยังไม่ถ่าย','ยังไม่ตัด','รอ�
 var CH=['TikTok + FB','TikTok','FB'];
 var WD=['อา','จ','อ','พ','พฤ','ศ','ส'],MN=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 var S=JSON.parse(document.getElementById('state').textContent);
-var iS='all',iT='all',sF='all',sT='all',sM='all',curDay=null,calMode='post';
+var iS='all',iT='all',sF='all',sT='all',sM='all',curDay=null,calMode='all';
 var $=function(i){return document.getElementById(i)};
 function pd(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
 function fd(s){var d=pd(s);return d.getDate()+' '+MN[d.getMonth()]}
@@ -255,6 +256,7 @@ if(document.visibilityState!=='visible'||!$('scrim').hasAttribute('hidden')||sav
 fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(JSON.stringify(j)!==JSON.stringify(S)){S=j;drawAll();setSv('อัปเดตข้อมูลล่าสุดแล้ว')}}).catch(function(){})});
 
 function chips(el,list,cur,cb){el.innerHTML='';list.forEach(function(o){var b=document.createElement('button');b.className='f';b.textContent=o[1];b.setAttribute('aria-pressed',String(cur()===o[0]));b.onclick=function(){cb(o[0]);Array.prototype.forEach.call(el.children,function(x,i){x.setAttribute('aria-pressed',String(list[i][0]===cur()))})};el.appendChild(b)})}
+function dd(el,list,cur,cb){el.innerHTML='';el.style.cssText='display:inline-flex;margin:0 8px 10px 0;vertical-align:middle';var s=document.createElement('select');s.setAttribute('aria-label',el.getAttribute('aria-label')||'');s.style.cssText='width:auto;flex:0 0 auto;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;color:var(--ink)';list.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===cur())op.selected=true;s.appendChild(op)});s.onchange=function(){cb(s.value)};el.appendChild(s)}
 function tiles(el,rows){el.innerHTML='';['A','C','V'].forEach(function(f){var n=rows.filter(function(r){return r.f===f}).length;var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="bar" style="background:'+colr(f)+'"></div><div class="n">'+n+'</div><div class="l">'+FN[f]+'</div><div class="l">'+FD[f]+'</div>';el.appendChild(d)})}
 
 var iM='all';var MNAME=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -306,7 +308,7 @@ listUl('cq',S.Q,function(x){return esc(x)},function(i){S.Q.splice(i,1);changed()
 function listUl(id,arr,lab,del){var ul=$(id);ul.innerHTML='';arr.forEach(function(x,i){var li=document.createElement('li');li.innerHTML='<span>'+lab(x)+'</span><button type="button">ลบ</button>';li.querySelector('button').onclick=function(){del(i,x)};ul.appendChild(li)})}
 
 function drawCal(){var calEl=$('cal');calEl.innerHTML='';
-$('lg1').innerHTML='<span><i style="background:var(--aw)"></i>Awareness</span><span><i style="background:var(--co)"></i>Consideration</span><span><i style="background:var(--cv)"></i>Conversion</span><span>ไอคอนมุมขวา = รูปแบบ · เทา = วันที่ไข่มุกหยุดหรือติดงาน</span>';if(calMode==='shoot')$('lg1').innerHTML='<span>เหลือง = วันถ่าย ตัวอักษรคือรหัสสาขา ตามด้วยจำนวนคลิป</span><span>เทา = ไข่มุกหยุดหรือติดงานอื่น</span>';if(calMode==='edit')$('lg1').innerHTML='<span>ฟ้า = วันที่ไข่มุกตัดต่อ เลขหลัง # คือเลขคลิป</span><span>กรอบแดง = เกิน 3 คลิปต่อวัน</span><span>เหลือง = วันถ่าย (ไม่ตัด)</span>';
+$('lg1').innerHTML='<span><i style="background:var(--aw)"></i>Awareness</span><span><i style="background:var(--co)"></i>Consideration</span><span><i style="background:var(--cv)"></i>Conversion</span><span>ไอคอนมุมขวา = รูปแบบ · เทา = วันที่ไข่มุกหยุดหรือติดงาน</span>';if(calMode==='shoot')$('lg1').innerHTML='<span>เหลือง = วันถ่าย ตัวอักษรคือรหัสสาขา ตามด้วยจำนวนคลิป</span><span>เทา = ไข่มุกหยุดหรือติดงานอื่น</span>';if(calMode==='all')$('lg1').innerHTML='<span><i style="background:var(--warn)"></i>วันถ่าย</span><span><i style="background:var(--soft)"></i>วันตัด</span><span><i style="background:var(--off)"></i>ไข่มุกหยุดหรือติดงาน</span><span>มุก = ไข่มุก · ชิชา = โพสต์ที่ต้องลงวันนั้น และวันที่ต้องเข้ากอง</span>';if(calMode==='edit')$('lg1').innerHTML='<span>ฟ้า = วันที่ไข่มุกตัดต่อ เลขหลัง # คือเลขคลิป</span><span>กรอบแดง = เกิน 3 คลิปต่อวัน</span><span>เหลือง = วันถ่าย (ไม่ตัด)</span>';
 var byD={};sched().forEach(function(r){(byD[r.d]=byD[r.d]||[]).push(r)});
 var E=edMap(),SH={};S.S.forEach(function(s){SH[s.d]=s});var OF={};S.O.forEach(function(o){OF[o.d]=o.l});
 var MS=[['ธันวาคม 2026',2026,11,2],['มกราคม 2027',2027,0,5]];
@@ -317,7 +319,7 @@ for(var i=0;i<m[3];i++){var e=document.createElement('div');e.className='cd e';g
 var dim=new Date(m[1],m[2]+1,0).getDate();
 for(var d=1;d<=dim;d++){(function(d){var k=m[1]+'-'+two(m[2]+1)+'-'+two(d),rs=byD[k],r=rs&&rs[0];
 var b=document.createElement('button');b.className='cd';b.setAttribute('aria-pressed',String(curDay===k));
-var inner='';if(calMode==='post'){inner=(r?'<span class="ic">'+ic(r.fm)+'</span><span class="tg">'+(rs.length>1?rs.length+' โพสต์':esc(r.ch))+'</span><span class="bar" style="background:'+colr(r.f)+'"></span>':'');if(OF[k])b.classList.add('of')}else if(calMode==='shoot'){if(SH[k]){b.classList.add('sh');var sc=S.P.filter(function(x){return x.sh===SH[k].c}).length;inner='<span class="tg">'+esc(SH[k].bc||'')+'</span><span class="tg">'+sc+' คลิป</span>'}else if(OF[k]){b.classList.add('of');inner='<span class="tg">หยุด</span>'}}else{var ec=E[k];if(ec){b.classList.add(ec.length>3?'ov':'ed');inner='<span class="tg">ตัด '+ec.length+' คลิป</span><span class="tg">#'+ec.map(function(x){return x.code}).join(',')+'</span>'}else if(SH[k]){b.classList.add('sh');inner='<span class="tg">ถ่าย</span>'}else if(OF[k]){b.classList.add('of');inner='<span class="tg">หยุด</span>'}}
+var inner='';if(calMode==='all'){var mk2=[],ck2=[];if(SH[k]){b.classList.add('sh');mk2.push('ถ่าย '+(SH[k].bc||''));if(/ชิชา/.test(SH[k].who||''))ck2.push('เข้ากอง')}if(E[k]){if(!SH[k])b.classList.add(E[k].length>3?'ov':'ed');mk2.push('ตัด '+E[k].length)}if(OF[k]&&!SH[k]){b.classList.add('of');mk2.push('หยุด')}if(rs)ck2.push('โพสต์ '+rs.length);inner=(mk2.length?'<span class="tg">มุก: '+esc(mk2.join(' · '))+'</span>':'')+(ck2.length?'<span class="tg">ชิชา: '+esc(ck2.join(' · '))+'</span>':'')}else if(calMode==='post'){inner=(r?'<span class="ic">'+ic(r.fm)+'</span><span class="tg">'+(rs.length>1?rs.length+' โพสต์':esc(r.ch))+'</span><span class="bar" style="background:'+colr(r.f)+'"></span>':'');if(OF[k])b.classList.add('of')}else if(calMode==='shoot'){if(SH[k]){b.classList.add('sh');var sc=S.P.filter(function(x){return x.sh===SH[k].c}).length;inner='<span class="tg">'+esc(SH[k].bc||'')+'</span><span class="tg">'+sc+' คลิป</span>'}else if(OF[k]){b.classList.add('of');inner='<span class="tg">หยุด</span>'}}else{var ec=E[k];if(ec){b.classList.add(ec.length>3?'ov':'ed');inner='<span class="tg">ตัด '+ec.length+' คลิป</span><span class="tg">#'+ec.map(function(x){return x.code}).join(',')+'</span>'}else if(SH[k]){b.classList.add('sh');inner='<span class="tg">ถ่าย</span>'}else if(OF[k]){b.classList.add('of');inner='<span class="tg">หยุด</span>'}}
 b.innerHTML='<span>'+d+'</span>'+inner;
 b.setAttribute('aria-label',d+' '+MN[m[2]]+(r?' '+r.t:''));
 b.onclick=function(){curDay=k;Array.prototype.forEach.call(document.querySelectorAll('.cd'),function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');showDay(k)};
@@ -334,7 +336,15 @@ if(!ss.length){var p=document.createElement('div');p.className='dt-h';p.textCont
 if(!es.length){var p2=document.createElement('div');p2.className='dt-h';p2.textContent='ไม่มีคลิปต้องตัดวันนี้ กดแก้ไขคลิปที่หน้าสรุปเพื่อใส่วันตัด';det.appendChild(p2)}}
 if(ob.length){var n=document.createElement('div');n.className='dt-h';n.style.marginTop='8px';n.textContent=ob.map(function(o){return o.l}).join(' · ');det.appendChild(n)}
 if(calMode==='shoot'){var a=document.createElement('button');a.className='btn sm';a.style.marginTop='10px';a.textContent='เพิ่มวันถ่ายวันนี้';a.onclick=function(){editShoot(null,k)};det.appendChild(a)}}
-function showDay(k){if(calMode!=='post'){showModeDay(k);return}var det=$('det'),rs=sched().filter(function(r){return r.d===k}),E=edMap(),notes=[];
+function showAllDay(k){var det=$('det');det.innerHTML='<div class="dd">'+fw(k)+'</div>';
+var ss=S.S.filter(function(x){return x.d===k}),es=(edMap()[k]||[]).slice().sort(function(a,b){return (+a.code||0)-(+b.code||0)}),ob=S.O.filter(function(o){return o.d===k}),ps=sched().filter(function(r){return r.d===k});
+function grp(name,lines){var g=document.createElement('div');g.className='item';g.innerHTML='<div style="font-weight:500">'+name+'</div>'+(lines.length?'<ul style="margin:4px 0 0;padding-left:20px">'+lines.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>':'<div class="dt-h">ไม่มีงานในแพลน</div>');det.appendChild(g)}
+var m=[];ss.forEach(function(x){m.push('ถ่ายครั้งที่ '+esc(String(x.c).replace('T',''))+' · '+esc(x.br)+' ('+esc(x.bc||'-')+') '+S.P.filter(function(r){return r.sh===x.c}).length+' คลิป')});
+es.forEach(function(r){m.push('ตัด #'+esc(r.code)+' '+esc(r.t))});ob.forEach(function(o){m.push(esc(o.l))});
+var c=[];ss.forEach(function(x){if(/ชิชา/.test(x.who||''))c.push('เข้ากองถ่ายครั้งที่ '+esc(String(x.c).replace('T',''))+' · '+esc(x.br))});
+ps.forEach(function(r){c.push('ลงโพสต์: '+esc(r.t)+' <span class="tag">'+esc(r.ch)+'</span> <span class="tag">'+esc(r.st)+'</span>')});
+grp('ไข่มุก',m);grp('ชิชา',c)}
+function showDay(k){if(calMode==='all'){showAllDay(k);return}if(calMode!=='post'){showModeDay(k);return}var det=$('det'),rs=sched().filter(function(r){return r.d===k}),E=edMap(),notes=[];
 S.S.forEach(function(s){if(s.d===k)notes.push('วันถ่ายครั้งที่ '+String(s.c).replace('T','')+' · '+s.br+' ('+(s.bc||'-')+')')});
 if(E[k])notes.push('ไข่มุกตัด: '+E[k].map(function(x){return x.code||x.t}).join(', '));
 S.O.forEach(function(o){if(o.d===k)notes.push(o.l)});
@@ -406,21 +416,22 @@ $('dup-add').onclick=function(){var v=$('dup-in').value.trim();if(!v)return;S.D.
 $('cq-add').onclick=function(){var v=$('cq-in').value.trim();if(!v)return;S.Q.push(v);$('cq-in').value='';changed()};
 $('ob-add').onclick=function(){var d=$('ob-d').value,l=$('ob-l').value.trim();if(!d){$('ob-d').focus();return}S.O.push({d:d,l:l||'ไข่มุกไม่ว่าง'});$('ob-d').value='';$('ob-l').value='';changed()};
 
-chips($('fs'),[['all','ที่มาทั้งหมด']].concat(Object.keys(SRC).map(function(k){return [k,SRC[k]]})),function(){return iS},function(v){iS=v;drawIdeas()});
-chips($('fr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return iT},function(v){iT=v;drawIdeas()});
+dd($('fs'),[['all','ที่มาทั้งหมด']].concat(Object.keys(SRC).map(function(k){return [k,SRC[k]]})),function(){return iS},function(v){iS=v;drawIdeas()});
+dd($('fr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return iT},function(v){iT=v;drawIdeas()});
 function drawFm(){monthSel($('fm'),[['all','ทุกเดือน']].concat(monthKeys().map(function(k){return [k,mn(k)]})),function(){return iM},function(v){iM=v;drawIdeas()});}
 drawFm();
-chips($('sf'),[['all','Funnel ทั้งหมด'],['A','Awareness'],['C','Consideration'],['V','Conversion']],function(){return sF},function(v){sF=v;drawSum()});
-chips($('sr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return sT},function(v){sT=v;drawSum()});
-chips($('sm'),[['all','รูปแบบทั้งหมด'],['v','คลิป'],['a','Artwork'],['p','คลิป + Artwork']],function(){return sM},function(v){sM=v;drawSum()});
-chips($('cmode'),[['post','ปฏิทินโพสต์'],['shoot','ปฏิทินถ่าย'],['edit','ปฏิทินตัด']],function(){return calMode},function(v){calMode=v;drawCal()});
+dd($('sf'),[['all','Funnel ทั้งหมด'],['A','Awareness'],['C','Consideration'],['V','Conversion']],function(){return sF},function(v){sF=v;drawSum()});
+dd($('sr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return sT},function(v){sT=v;drawSum()});
+dd($('sm'),[['all','รูปแบบทั้งหมด'],['v','คลิป'],['a','Artwork'],['p','คลิป + Artwork']],function(){return sM},function(v){sM=v;drawSum()});
+dd($('cmode'),[['all','ปฏิทินงานภาพรวม'],['shoot','ปฏิทินถ่าย'],['edit','ปฏิทินตัด'],['post','ปฏิทินโพสต์']],function(){return calMode},function(v){calMode=v;drawCal()});
 drawAll();
 
 var pages=['ideas','summary','shoot','edit','calendar','task'];
-function show(){var h=(location.hash||'').replace('#','');if(pages.indexOf(h)<0)h='ideas';
+function show(){var h=(location.hash||'').replace('#','');if(pages.indexOf(h)<0)h='calendar';
 pages.forEach(function(p){$('p-'+p).classList.toggle('on',p===h)});
-Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){if(b.dataset.p===h)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){if(b.dataset.p===h||(b.dataset.g||'').split(' ').indexOf(h)>=0)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){b.onclick=function(){location.hash=b.dataset.p;window.scrollTo(0,0)}});
+Array.prototype.forEach.call(document.querySelectorAll('.subp'),function(el){dd(el,[['ideas','คิดคอนเทนต์'],['summary','สรุปคอนเทนต์']],function(){return el.parentNode.id.slice(2)},function(v){location.hash=v;window.scrollTo(0,0)})});
 window.addEventListener('hashchange',show);show();
 var TK=[],tkF={s:'all',p:'all',q:''},TK_ST=['For Review','Editing','Approved','In Queue'],TK_PS=['Posted','In Queue'];
 var TK_COL={'For Review':['#d93025','#fff'],'Editing':['#fff04d','#1a3b54'],'Approved':['#2f6b4f','#fff'],'In Queue':['#e8eaed','#1a3b54'],'Posted':['#2f6b4f','#fff']};
@@ -440,8 +451,8 @@ function tkPill(el,v){var c=TK_COL[v]||['#e8eaed','#1a3b54'];el.style.background
 function tkSel(r,key,list){var s=document.createElement('select');s.style.cssText='border:0;border-radius:999px;padding:5px 10px;font-weight:500;font:inherit;font-weight:500;width:auto';var cur=r[key];var l=list.slice();if(cur&&l.indexOf(cur)<0)l.push(cur);s.innerHTML=opts(l,cur);tkPill(s,cur);s.onchange=function(){tkPill(s,s.value);tkPatch(r,(function(){var o={};o[key]=s.value;return o})())};return s}
 function drawTask(){var cnt={};TK.forEach(function(r){cnt[r.s]=(cnt[r.s]||0)+1});var post=TK.filter(function(r){return r.p==='Posted'}).length;
 var tl=$('tk-t');tl.innerHTML='';[['Approved',cnt['Approved']||0],['Editing',cnt['Editing']||0],['For Review',cnt['For Review']||0],['In Queue',cnt['In Queue']||0],['Posted',post]].forEach(function(x){var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="bar" style="background:'+(TK_COL[x[0]]||['#ccc'])[0]+'"></div><div class="n">'+x[1]+'</div><div class="l">'+x[0]+'</div>';tl.appendChild(d)});
-chips($('tk-fs'),[['all','งานทุกสถานะ']].concat(TK_ST.map(function(s){return [s,s]})),function(){return tkF.s},function(v){tkF.s=v;drawTask()});
-chips($('tk-fp'),[['all','โพสต์ทั้งหมด']].concat(TK_PS.map(function(s){return [s,s]})),function(){return tkF.p},function(v){tkF.p=v;drawTask()});
+dd($('tk-fs'),[['all','งานทุกสถานะ']].concat(TK_ST.map(function(s){return [s,s]})),function(){return tkF.s},function(v){tkF.s=v;drawTask()});
+dd($('tk-fp'),[['all','โพสต์ทั้งหมด']].concat(TK_PS.map(function(s){return [s,s]})),function(){return tkF.p},function(v){tkF.p=v;drawTask()});
 var q=tkF.q.toLowerCase();var rows=TK.filter(function(r){return (tkF.s==='all'||r.s===tkF.s)&&(tkF.p==='all'||r.p===tkF.p)&&(!q||(r.t+' '+r.n+' '+r.c+' '+r.e).toLowerCase().indexOf(q)>=0)});
 rows.sort(function(a,b){return (+a.n||0)-(+b.n||0)||a.row-b.row});
 var tb=$('tk-b');tb.innerHTML='';
