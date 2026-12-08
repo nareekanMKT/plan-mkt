@@ -772,3 +772,13 @@ var y=document.createElement('div'),m=document.createElement('div');y.setAttribu
 var ys={};ys[cY]=1;ys[cY+1]=1;S.P.concat(S.S).forEach(function(r){if(r&&/^\d{4}/.test(r.d||''))ys[r.d.slice(0,4)]=1});
 dd(y,Object.keys(ys).sort().map(function(k){return [k,k]}),function(){return String(cY)},function(v){cY=+v;drawCal()});
 dd(m,MNAME.map(function(n,i){return [String(i),n]}),function(){return String(cM)},function(v){cM=+v;drawCal()});drawCal()})();</script>
+<script>(function(){function msg(t,l){return String(t||'').replace(/\s+/g,' ').trim()+'\n'+l}
+function share(m){return 'https://line.me/R/share?text='+encodeURIComponent(m)}
+window.lineAsk=function(t,l){var m=msg(t,l);openDlg('<h3>ส่งงานเข้า LINE กลุ่ม DP x DVT</h3><pre style="white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:10px;margin:8px 0">'+esc(m)+'</pre><p class="dt-h" style="margin:0 0 8px">กดส่งเข้า LINE แล้วเลือกกลุ่ม DP x DVT จากนั้นกดส่ง</p><div class="acts"><a class="btn pri" id="ln-go" target="_blank" rel="noopener noreferrer" href="'+esc(share(m))+'">ส่งเข้า LINE</a><button class="btn" id="ln-cp">คัดลอกข้อความ</button><button class="btn" id="ln-x">ไม่ส่ง</button></div>');
+$('ln-go').addEventListener('click',function(){setTimeout(closeDlg,300)});$('ln-x').onclick=closeDlg;
+$('ln-cp').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(m):Promise.reject()).then(function(){b.textContent='คัดลอกแล้ว'},function(){b.textContent='คัดลอกไม่ได้'})}};
+var oP=tkPatch;tkPatch=function(r,f){var t=f.t||r.t;oP(r,f);if(f.l&&tkUrl(f.l))lineAsk(t,f.l)};
+var oS=tkSend;tkSend=function(b,ok){oS(b,ok);if(b&&b.op==='add'&&b.f&&tkUrl(b.f.l)&&$('dlg').innerHTML==='')lineAsk(b.f.t,b.f.l)};
+var oD=drawTask;drawTask=function(){oD();Array.prototype.forEach.call(document.querySelectorAll('#tk-b tr'),function(tr){var a=tr.querySelector('.c-l a'),td=tr.children[1];if(!a||!td||tr.querySelector('.ln-s'))return;var t=td.firstChild&&td.firstChild.nodeType===3?td.firstChild.nodeValue:td.textContent;
+var s=document.createElement('a');s.className='ln-s';s.href='#';s.textContent='ส่ง LINE';s.style.cssText='display:block;margin-top:4px;color:#06c755;font-weight:500';s.onclick=function(e){e.preventDefault();lineAsk(t,a.getAttribute('href'))};a.parentNode.appendChild(s)})};
+if(location.hash==='#task'&&TK.length)drawTask()})();</script>
