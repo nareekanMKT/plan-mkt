@@ -766,3 +766,4 @@ var a=document.createElement('div');a.style.cssText='display:flex;gap:6px;flex-w
 if(!ob.length)a.appendChild(btn('+ ไข่มุกหยุดวันนี้',function(){S.O.push({d:k,l:'ไข่มุกไม่ว่าง'});changed()}));det.appendChild(a)};
 document.addEventListener('click',function(e){var tr=e.target.closest&&e.target.closest('#tb tr,#aw-b tr,#tk-b tr');if(!tr||e.target.closest('button,a,input,select,textarea,label'))return;var b=tr.querySelector('button.btn');if(b)b.click()});
 if(curDay&&calMode==='all')showDay(curDay)})();</script>
+<script>(function(){var el=$('cmode');if(!el)return;el.style.cssText='';el.setAttribute('role','group');chips(el,[['all','ปฏิทินงานภาพรวม'],['shoot','ปฏิทินถ่าย'],['edit','ปฏิทินตัด'],['post','ปฏิทินโพสต์']],function(){return calMode},function(v){calMode=v;drawCal()});Array.prototype.forEach.call(el.children,function(b){b.style.cssText='font-size:14px;padding:6px 16px'})})();</script>
