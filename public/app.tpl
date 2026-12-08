@@ -256,12 +256,13 @@ d.querySelector('button').onclick=function(){editPost(r.id)};g.appendChild(d)});
 if(!g.children.length)g.innerHTML='<div class="note">ไม่มีไอเดียที่ตรงกับตัวกรอง</div>'}
 
 var sX='all',hX='all';
+function monthSel(el,list,cur,cb){el.innerHTML='';var l=document.createElement('label');l.textContent='เลือกเดือน';l.style.cssText='font-size:13px;color:var(--mute);margin-right:8px';var s=document.createElement('select');s.setAttribute('aria-label','เลือกเดือน');s.style.cssText='padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;min-width:190px';list.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===cur())op.selected=true;s.appendChild(op)});s.onchange=function(){cb(s.value)};el.appendChild(l);el.appendChild(s)}
 function monthKeysOf(a){var o={};a.forEach(function(r){o[mk(r)]=1});return Object.keys(o).sort(function(x,y){return x==='none'?1:y==='none'?-1:(x<y?-1:1)})}
 function lkOk(r){return !!(r&&r.lk&&/^https?:\/\//i.test(r.lk))}
 function lkIc(r){return lkOk(r)?' <a href="'+esc(r.lk)+'" target="_blank" rel="noopener noreferrer" title="เปิดงานที่เสร็จแล้ว">🔗</a>':''}
 function lkRow(r){return lkOk(r)?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><a class="btn sm pri" href="'+esc(r.lk)+'" target="_blank" rel="noopener noreferrer">เปิดงานที่เสร็จแล้ว</a><button class="btn sm" data-u="'+esc(r.lk)+'" onclick="try{navigator.clipboard.writeText(this.dataset.u);this.textContent=\'คัดลอกแล้ว\'}catch(e){}">คัดลอกลิงก์</button></div>':(r.lk?'<div class="dt-h">ลิงก์: '+esc(r.lk)+'</div>':'')}
-function drawSx(){chips($('sx'),[['all','ทุกเดือน']].concat(monthKeysOf(sched()).map(function(k){return [k,mn(k)]})),function(){return sX},function(v){sX=v;drawSum()})}
-function drawHx(){chips($('hx'),[['all','ทุกเดือน']].concat(monthKeysOf(S.S).map(function(k){return [k,mn(k)]})),function(){return hX},function(v){hX=v;drawShoot()})}
+function drawSx(){monthSel($('sx'),[['all','ทุกเดือน']].concat(monthKeysOf(sched()).map(function(k){return [k,mn(k)]})),function(){return sX},function(v){sX=v;drawSum()})}
+function drawHx(){monthSel($('hx'),[['all','ทุกเดือน']].concat(monthKeysOf(S.S).map(function(k){return [k,mn(k)]})),function(){return hX},function(v){hX=v;drawShoot()})}
 function drawSum(){drawSx();var rows=sched().filter(function(r){return sX==='all'||mk(r)===sX});tiles($('st'),rows);
 var t=$('st'),x=document.createElement('div');x.className='tile';x.innerHTML='<div class="n">'+rows.length+'</div><div class="l">โพสต์ในแผน</div><div class="l">'+rows.filter(function(r){return r.fm==='p'}).length+' โพสต์เป็นคลิปคู่ Artwork</div>';t.appendChild(x);
 var tb=$('tb');tb.innerHTML='';var lastM=null;
@@ -386,7 +387,7 @@ $('ob-add').onclick=function(){var d=$('ob-d').value,l=$('ob-l').value.trim();if
 
 chips($('fs'),[['all','ที่มาทั้งหมด']].concat(Object.keys(SRC).map(function(k){return [k,SRC[k]]})),function(){return iS},function(v){iS=v;drawIdeas()});
 chips($('fr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return iT},function(v){iT=v;drawIdeas()});
-function drawFm(){chips($('fm'),[['all','ทุกเดือน']].concat(monthKeys().map(function(k){return [k,mn(k)]})),function(){return iM},function(v){iM=v;drawIdeas()});}
+function drawFm(){monthSel($('fm'),[['all','ทุกเดือน']].concat(monthKeys().map(function(k){return [k,mn(k)]})),function(){return iM},function(v){iM=v;drawIdeas()});}
 drawFm();
 chips($('sf'),[['all','Funnel ทั้งหมด'],['A','Awareness'],['C','Consideration'],['V','Conversion']],function(){return sF},function(v){sF=v;drawSum()});
 chips($('sr'),[['all','ทรีตเมนต์ทั้งหมด']].concat(TR.map(function(t){return [t,t]})),function(){return sT},function(v){sT=v;drawSum()});
