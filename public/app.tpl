@@ -772,7 +772,7 @@ var y=document.createElement('div'),m=document.createElement('div');y.setAttribu
 var ys={};ys[cY]=1;ys[cY+1]=1;S.P.concat(S.S).forEach(function(r){if(r&&/^\d{4}/.test(r.d||''))ys[r.d.slice(0,4)]=1});
 dd(y,Object.keys(ys).sort().map(function(k){return [k,k]}),function(){return String(cY)},function(v){cY=+v;drawCal()});
 dd(m,MNAME.map(function(n,i){return [String(i),n]}),function(){return String(cM)},function(v){cM=+v;drawCal()});drawCal()})();</script>
-<script>(function(){function msg(t,l){return String(t||'').replace(/\s+/g,' ').trim()+'\n'+l}
+<script>(function(){function msg(t,l){return 'รบกวนตรวจงานให้ด้วยค่ะ\n'+String(t||'').replace(/\s+/g,' ').trim()+'\n'+l}
 function share(m){return 'https://line.me/R/share?text='+encodeURIComponent(m)}
 window.lineAsk=function(t,l){var m=msg(t,l);openDlg('<h3>ส่งงานเข้า LINE กลุ่ม DP x DVT</h3><pre style="white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:10px;margin:8px 0">'+esc(m)+'</pre><p class="dt-h" style="margin:0 0 8px">กดส่งเข้า LINE แล้วเลือกกลุ่ม DP x DVT จากนั้นกดส่ง</p><div class="acts"><a class="btn pri" id="ln-go" target="_blank" rel="noopener noreferrer" href="'+esc(share(m))+'">ส่งเข้า LINE</a><button class="btn" id="ln-cp">คัดลอกข้อความ</button><button class="btn" id="ln-x">ไม่ส่ง</button></div>');
 $('ln-go').addEventListener('click',function(){setTimeout(closeDlg,300)});$('ln-x').onclick=closeDlg;
