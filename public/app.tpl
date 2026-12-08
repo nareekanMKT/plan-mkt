@@ -473,5 +473,94 @@ window.addEventListener('hashchange',function(){if(location.hash==='#task')loadT
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#task'&&$('dlg').innerHTML==='')loadTasks(true)});
 if(location.hash==='#task')loadTasks();
 
+
+/* ===== แพลนงานรายเดือน: Task Status ผูกกับโพสต์ในหน้า 1-5 ===== */
+var PL={y:'',m:''};
+var PL_ST=['For Review','Editing','Approved','In Queue'];
+function plKeys(){var o={};S.P.forEach(function(r){if(r.d)o[r.d.slice(0,7)]=1});return Object.keys(o).sort()}
+function plTask(r){if(!r.tk)return null;for(var i=0;i<TK.length;i++){if(String(TK[i].n)===String(r.tk))return TK[i]}return null}
+function plDate(d){var p=d.split('-');return (+p[2])+' '+MNAME[+p[1]-1].slice(0,3)}
+function plNorm(s){return String(s||'').toLowerCase().replace(/[ .,:;()|/_x×-]+/g,'')}
+function plSel(lab,opts,val,on){var w=document.createElement('label');w.style.cssText='display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)';w.appendChild(document.createTextNode(lab));var s=document.createElement('select');s.setAttribute('aria-label',lab);s.style.cssText='width:auto;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;color:var(--ink)';opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===val)op.selected=true;s.appendChild(op)});s.onchange=function(){on(s.value)};w.appendChild(s);return w}
+function plStSel(val,list,on,dis){var s=document.createElement('select');s.style.cssText='width:auto;padding:7px 10px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:13px';var c=TK_COL[val];if(c){s.style.background=c[0];s.style.color=c[1]}list.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;if(v===val)o.selected=true;s.appendChild(o)});s.disabled=!!dis;s.onchange=function(){on(s.value)};return s}
+function plBtn(txt,fn,pri){var b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.textContent=txt;b.onclick=fn;b.style.fontSize='13px';return b}
+function drawPlan(){
+ var box=$('pl-b');if(!box)return;
+ var ks=plKeys();if(!PL.y){var n=new Date(),k=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2);if(ks.indexOf(k)<0)k=ks[0]||k;PL.y=k.slice(0,4);PL.m=k.slice(5)}
+ var ys={};ks.forEach(function(k){ys[k.slice(0,4)]=1});var yl=Object.keys(ys).sort().map(function(y){return [y,y]});
+ var ml=ks.filter(function(k){return k.slice(0,4)===PL.y}).map(function(k){return [k.slice(5),MNAME[+k.slice(5)-1]]});
+ if(!ml.some(function(o){return o[0]===PL.m}))PL.m=ml.length?ml[0][0]:'';
+ var f=$('pl-f');f.innerHTML='';f.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:center';
+ f.appendChild(plSel('ปี',yl,PL.y,function(v){PL.y=v;drawPlan()}));
+ f.appendChild(plSel('เดือน',ml,PL.m,function(v){PL.m=v;drawPlan()}));
+ var key=PL.y+'-'+PL.m;
+ var rows=S.P.filter(function(r){return r.d&&r.d.slice(0,7)===key}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+ var linked=0,appr=0,posted=0;rows.forEach(function(r){var t=plTask(r);if(t){linked++;if(t.s==='Approved')appr++;if(t.p==='Posted')posted++}});
+ var tl=$('pl-t');tl.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
+ tl.innerHTML=[['โพสต์ในเดือนนี้',rows.length],['เชื่อมงานในชีตแล้ว',linked],['งาน Approved',appr],['โพสต์แล้ว',posted]].map(function(a){return '<div style="flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px"><div style="font-size:22px;font-weight:700">'+a[1]+'</div><div style="font-size:12px;color:var(--mute)">'+a[0]+'</div></div>'}).join('');
+ box.innerHTML='';
+ if(!rows.length){box.innerHTML='<p class="lead">เดือนนี้ยังไม่มีโพสต์ในแพลน</p>';return}
+ rows.forEach(function(r){
+  var t=plTask(r);
+  var c=document.createElement('div');c.style.cssText='background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:8px 0;display:flex;flex-direction:column;gap:8px';
+  var h=document.createElement('div');h.style.cssText='display:flex;gap:10px;align-items:flex-start';
+  h.innerHTML='<span style="flex:0 0 auto;background:#e8f1fb;color:#1a3b54;border-radius:10px;padding:4px 10px;font-weight:700;font-size:13px">'+esc(plDate(r.d))+'</span><div style="flex:1 1 auto"><div style="font-weight:600">'+esc(r.t)+'</div><div style="font-size:12px;color:var(--mute)">'+esc([r.ch,r.ty,r.tr].filter(Boolean).join(' · '))+'</div></div>';
+  c.appendChild(h);
+  var a=document.createElement('div');a.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+  if(!TK.length){a.textContent='กำลังโหลดงานจากชีต…';a.style.color='var(--mute)'}
+  else if(!t){
+   var m=document.createElement('span');m.textContent='ยังไม่เชื่อมกับงานในชีต';m.style.cssText='font-size:13px;color:var(--mute)';a.appendChild(m);
+   a.appendChild(plBtn('เลือกงานในชีต',function(){plPick(r)}));
+   a.appendChild(plBtn('สร้างงานใหม่ในชีต',function(){plCreate(r)},true));
+  } else {
+   var l1=document.createElement('span');l1.textContent='งาน';l1.style.cssText='font-size:12px;color:var(--mute)';a.appendChild(l1);
+   a.appendChild(plStSel(t.s,PL_ST,function(v){tkPatch(t,{s:v})}));
+   var l2=document.createElement('span');l2.textContent='โพสต์';l2.style.cssText='font-size:12px;color:var(--mute)';a.appendChild(l2);
+   a.appendChild(plStSel(t.p,TK_PS,function(v){tkPatch(t,{p:v})}));
+   var lk=t.l||r.lk||'';
+   if(lk&&/^https?:/i.test(lk)){var an=document.createElement('a');an.href=lk;an.target='_blank';an.rel='noopener noreferrer';an.textContent='🔗 เปิดงาน';an.style.cssText='font-size:13px';a.appendChild(an)}
+   a.appendChild(plBtn(lk?'แก้ลิงก์':'ใส่ลิงก์งานเสร็จ',function(){plLink(r,t)}));
+   a.appendChild(plBtn('แก้ไขงาน',function(){editTask(t)}));
+   a.appendChild(plBtn('ยกเลิกการเชื่อม',function(){delete r.tk;save();drawPlan()}));
+   var nn=document.createElement('span');nn.textContent='No. '+t.n+(t.c?' · '+t.c:'')+(t.e?' · '+t.e:'');nn.style.cssText='font-size:12px;color:var(--mute)';a.appendChild(nn);
+  }
+  c.appendChild(a);box.appendChild(c);
+ });
+}
+function plLink(r,t){
+ openDlg('<h3>ลิงก์งานที่เสร็จแล้ว</h3><div class="fg"><label for="pl-l">ลิงก์ (Drive หรืออื่น ๆ)</label><input id="pl-l" type="url" placeholder="https://..." value="'+esc(t.l||r.lk||'')+'"></div><div class="acts"><button class="btn pri" id="pl-ok">บันทึก</button><button class="btn" id="pl-x">ยกเลิก</button></div>');
+ $('pl-x').onclick=closeDlg;$('pl-l').focus();
+ $('pl-ok').onclick=function(){var v=$('pl-l').value.trim();closeDlg();r.lk=v;save();if(v!==t.l)tkPatch(t,{l:v});else drawPlan()};
+}
+function plPick(r){
+ openDlg('<h3>เลือกงานในชีตให้โพสต์นี้</h3><p class="lead" style="margin:0 0 8px">'+esc(r.t)+'</p><input id="pl-q" type="search" placeholder="ค้นหาชื่องานหรือเลขงาน" style="width:100%"><div id="pl-list" style="max-height:50vh;overflow:auto;margin-top:8px"></div><div class="acts"><button class="btn" id="pl-x">ปิด</button></div>');
+ $('pl-x').onclick=closeDlg;
+ function dr(){var q=plNorm($('pl-q').value);var used={};S.P.forEach(function(p){if(p.tk)used[p.tk]=1});
+  var L=TK.filter(function(t){return !used[t.n]&&(!q||plNorm(t.n+t.t).indexOf(q)>=0)}).sort(function(a,b){return (+b.n||0)-(+a.n||0)}).slice(0,40);
+  var el=$('pl-list');el.innerHTML='';
+  if(!L.length){el.textContent='ไม่พบงานที่ยังไม่ถูกเชื่อม';return}
+  L.forEach(function(t){var b=document.createElement('button');b.className='btn';b.style.cssText='display:block;width:100%;text-align:left;margin:4px 0';b.textContent=t.n+' · '+t.t+' ('+t.s+')';b.onclick=function(){r.tk=String(t.n);closeDlg();save();if(r.lk&&!t.l)tkPatch(t,{l:r.lk});else drawPlan()};el.appendChild(b)})}
+ $('pl-q').oninput=dr;dr();
+}
+function plCreate(r){
+ var p=r.d.split('-');var ds=p[2]+' / '+p[1]+' / '+p[0].slice(2);
+ tkSend({op:'add',f:{t:r.t,c:'',e:'',s:'In Queue',p:'In Queue',l:r.lk||'',d:ds}},function(){
+  fetch('/api/tasks',{cache:'no-store'}).then(function(x){return x.json()}).then(function(j){TK=j.rows||[];var best=null;TK.forEach(function(t){if(t.t===r.t&&(!best||(+t.n||0)>(+best.n||0)))best=t});if(best){r.tk=String(best.n);save()}drawTask()})});
+}
+function plAuto(){
+ var used={};S.P.forEach(function(p){if(p.tk)used[p.tk]=1});var c=0;
+ S.P.forEach(function(r){if(r.tk||!r.t)return;var k=plNorm(r.t).slice(0,12);if(k.length<8)return;var ms=TK.filter(function(t){return !used[t.n]&&plNorm(t.t).indexOf(k)>=0});if(ms.length===1){r.tk=String(ms[0].n);used[ms[0].n]=1;c++}});
+ if(c)save();tkSay(c?'จับคู่ให้ '+c+' โพสต์':'ไม่พบโพสต์ที่จับคู่ได้ชัดเจน');drawPlan();
+}
+(function(){
+ var sec=$('p-task');if(!sec)return;var lead=sec.querySelector('.lead');
+ var box=document.createElement('div');box.id='pl';
+ box.innerHTML='<h3 style="margin:18px 0 6px">แพลนงานรายเดือน</h3><p class="lead" style="margin:0 0 8px">โพสต์จากหน้า 1-5 แยกตามเดือน เปลี่ยนสถานะงานหรือใส่ลิงก์งานเสร็จได้ที่นี่ ชีตอัปเดตให้ทันที</p><div id="pl-f"></div><div id="pl-t"></div><div id="pl-b"></div><div class="bar-r"><button class="btn" id="pl-auto">จับคู่งานกับชีตอัตโนมัติ</button></div><h3 style="margin:24px 0 6px">งานทั้งหมดในชีต</h3>';
+ lead.parentNode.insertBefore(box,lead.nextSibling);
+ $('pl-auto').onclick=plAuto;
+})();
+var _dtOrig=drawTask;drawTask=function(){_dtOrig();drawPlan()};
+window.addEventListener('hashchange',function(){if(location.hash==='#task')drawPlan()});
+drawPlan();
 </script>
 </body></html>
