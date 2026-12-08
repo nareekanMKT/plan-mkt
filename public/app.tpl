@@ -189,14 +189,15 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 
 <section class="page" id="p-task" aria-labelledby="h-task">
 <h2 id="h-task">Task Status</h2>
-<p class="lead">ตารางงานแยกตามเดือน เหมือนชีต Working Schedule - MKT DP กดที่งานเพื่อแก้สถานะหรือใส่ลิงก์ ชีตจะอัปเดตตามทันที</p>
+<p class="lead">งานในชีต Working Schedule - MKT DP (แท็บ Kaimook-2026) แก้สถานะ ใส่ลิงก์งานที่เสร็จ หรือเพิ่มงานที่นี่ ชีตจะอัปเดตตามทันที ถ้าแก้ในชีต กดรีเฟรชที่นี่ก็เห็นตรงกัน</p>
 <div class="bar-r"><button class="btn pri" id="tk-add">เพิ่มงาน</button> <button class="btn" id="tk-rf">รีเฟรชจากชีต</button> <a class="btn" href="https://docs.google.com/spreadsheets/d/1zuiBiwOuoqxA0hyXuJv7licVQXJyZXRGnK9K8PykT0o/edit?gid=1654396933" target="_blank" rel="noopener noreferrer">เปิดชีต</a> <span id="tk-sv" style="font-size:13px;color:var(--mute)"></span></div>
-<div class="bar-r"><label>ปี <select id="tk-y"></select></label> <label>เดือน <select id="tk-m"></select></label> <input id="tk-q" type="search" placeholder="ค้นหางาน"></div>
 <div class="tiles" id="tk-t"></div>
 <div class="chips" id="tk-fs" role="group" aria-label="กรองสถานะงาน"></div>
-<div id="tk-g" style="overflow-x:auto"></div>
-<div class="chips" id="tk-fp" style="display:none"></div><table style="display:none"><tbody id="tk-b"></tbody></table>
+<div class="chips" id="tk-fp" role="group" aria-label="กรองสถานะโพสต์"></div>
+<div class="bar-r"><input id="tk-q" type="search" placeholder="ค้นหาชื่องาน เลขงาน หรือชื่อคน" style="max-width:360px;width:100%"></div>
+<div class="tw"><table><thead><tr><th>No.</th><th>งาน</th><th>Cam Op</th><th>Editor</th><th>Status</th><th>งานที่เสร็จ</th><th>Post</th><th></th></tr></thead><tbody id="tk-b"></tbody></table></div>
 </section>
+
 <section class="page" id="p-calendar" aria-labelledby="h-calendar">
 <h2 id="h-calendar">ปฏิทิน</h2>
 <p class="lead">สลับดูได้ 3 แบบ: ปฏิทินโพสต์ ปฏิทินถ่าย ปฏิทินตัด กดที่วันเพื่อดูรายละเอียดและแก้ไขของวันนั้น</p>
@@ -561,30 +562,5 @@ function plAuto(){
 var _dtOrig=drawTask;drawTask=function(){_dtOrig();drawPlan()};
 window.addEventListener('hashchange',function(){if(location.hash==='#task')drawPlan()});
 drawPlan();
-
-var TKM={y:0,m:0},TKDOW=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
-function tkDates(){var cur='';TK.forEach(function(r){var m=/^\s*(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)/.exec(r.d||'');if(m){var yy=+m[3];var y=yy>=100?(yy>2400?yy-543:yy):(yy>=60?2500+yy-543:2000+yy);cur=y+'-'+two(+m[2])+'-'+two(+m[1])}r._dt=cur})}
-function tkCell(r){var c=TK_COL[r.s]||['#e8eaed','#1a3b54'];var who=[];if(r.c)who.push('ถ่าย '+esc(r.c));if(r.e&&r.e!=='Not know')who.push('ตัด '+esc(r.e));
-return '<div class="tkc" data-r="'+r.row+'" tabindex="0" role="button" style="border-left:4px solid '+c[0]+';padding:3px 6px;margin:3px 0;background:#fff;border-radius:4px;cursor:pointer;font-size:12px;line-height:1.35"><b>'+esc(r.n)+'.</b> '+esc(r.t)+' <span style="background:'+c[0]+';color:'+c[1]+';border-radius:8px;padding:0 6px;white-space:nowrap">'+esc(r.s)+(r.p==='Posted'?' · Posted':'')+'</span>'+(who.length?'<div style="color:var(--mute);font-size:11px">'+who.join(' · ')+'</div>':'')+(r.l?' <a href="'+esc(r.l)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔗</a>':'')+'</div>'}
-drawTask=function(){tkDates();var keys={};TK.forEach(function(r){if(r._dt)keys[r._dt.slice(0,7)]=1});var ks=Object.keys(keys).sort();
-if(!TKM.y&&ks.length){var now=new Date();var nk=now.getFullYear()+'-'+two(now.getMonth()+1);var pick=keys[nk]?nk:ks[ks.length-1];TKM.y=+pick.slice(0,4);TKM.m=+pick.slice(5)}
-var ys=[];ks.forEach(function(k){var y=+k.slice(0,4);if(ys.indexOf(y)<0)ys.push(y)});
-var ms=ks.filter(function(k){return +k.slice(0,4)===TKM.y}).map(function(k){return +k.slice(5)});if(ms.length&&ms.indexOf(TKM.m)<0)TKM.m=ms[ms.length-1];
-var sy=$('tk-y'),sm=$('tk-m');sy.innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(y===TKM.y?' selected':'')+'>'+y+'</option>'}).join('');sm.innerHTML=ms.map(function(m){return '<option value="'+m+'"'+(m===TKM.m?' selected':'')+'>'+MNAME[m-1]+'</option>'}).join('');
-var mk2=TKM.y+'-'+two(TKM.m);var q=(tkF.q||'').toLowerCase();var inM=TK.filter(function(r){return r._dt&&r._dt.slice(0,7)===mk2});
-var cnt={};inM.forEach(function(r){cnt[r.s]=(cnt[r.s]||0)+1});var tl=$('tk-t');tl.innerHTML='';[['Approved',cnt['Approved']||0],['Editing',cnt['Editing']||0],['For Review',cnt['For Review']||0],['In Queue',cnt['In Queue']||0]].forEach(function(x){var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="bar" style="background:'+(TK_COL[x[0]]||['#ccc'])[0]+'"></div><div class="n">'+x[1]+'</div><div class="l">'+x[0]+'</div>';tl.appendChild(d)});
-chips($('tk-fs'),[['all','ทุกสถานะ']].concat(TK_ST.map(function(s){return [s,s]})),function(){return tkF.s},function(v){tkF.s=v;drawTask()});
-var by={};inM.forEach(function(r){if(tkF.s!=='all'&&r.s!==tkF.s)return;if(q&&(r.t+' '+r.n+' '+r.c+' '+r.e).toLowerCase().indexOf(q)<0)return;(by[r._dt]=by[r._dt]||[]).push(r)});
-var first=new Date(TKM.y,TKM.m-1,1),days=new Date(TKM.y,TKM.m,0).getDate(),lead=first.getDay(),h='<table style="border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed"><thead><tr>';
-TKDOW.forEach(function(d,i){h+='<th style="background:#6aa84f;color:#fff;border:1px solid #888;padding:6px">'+d+'</th>'});h+='</tr></thead><tbody><tr>';
-var cell=0;for(var k=0;k<lead;k++){h+='<td style="background:#ccc;border:1px solid #888"></td>';cell++}
-for(var d=1;d<=days;d++){var key=TKM.y+'-'+two(TKM.m)+'-'+two(d);h+='<td style="border:1px solid #888;vertical-align:top;padding:4px;min-height:90px;background:'+(cell%7===0?'#f1f1f1':'#fff')+'"><div style="text-align:right;font-weight:700;font-size:15px">'+d+'</div>'+(by[key]||[]).map(tkCell).join('')+'</td>';cell++;if(cell%7===0&&d<days)h+='</tr><tr>'}
-while(cell%7){h+='<td style="background:#ccc;border:1px solid #888"></td>';cell++}
-h+='</tr></tbody></table>';var g=$('tk-g');g.innerHTML=h;
-Array.prototype.forEach.call(g.querySelectorAll('.tkc'),function(el){var open=function(){var rr=TK.filter(function(r){return String(r.row)===el.getAttribute('data-r')})[0];if(rr)editTask(rr)};el.onclick=open;el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
-var plb=$('pl');if(plb&&g.nextSibling!==plb)g.parentNode.insertBefore(plb,g.nextSibling);
-sy.onchange=function(){TKM.y=+sy.value;drawTask()};sm.onchange=function(){TKM.m=+sm.value;drawTask()}};
-if(location.hash==='#task'&&TK.length)drawTask();
-
 </script>
 </body></html>
