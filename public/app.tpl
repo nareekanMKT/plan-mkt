@@ -137,6 +137,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <button data-p="shoot"><i>3</i>แพลนถ่าย</button>
 <button data-p="edit"><i>4</i>แพลนตัด</button>
 <button data-p="calendar"><i>5</i>ปฏิทิน</button>
+<button data-p="task"><i>6</i>Task Status</button>
 </nav>
 </div></header>
 <main class="wrap">
@@ -184,6 +185,17 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <div class="note"><ul id="ob"></ul><div class="add"><input type="date" id="ob-d" aria-label="วันที่" style="max-width:170px"><input id="ob-l" placeholder="เช่น ไข่มุกหยุด" aria-label="รายละเอียด"><button class="btn" id="ob-add">เพิ่ม</button></div></div>
 <div class="sec"><h3>ต้องเช็กกับไข่มุก</h3><span>คลิปในคิวที่ยังไม่เห็นในล็อกโพสต์</span></div>
 <div class="note"><ul id="cq"></ul><div class="add"><input id="cq-in" placeholder="เพิ่มข้อที่ต้องเช็ก" aria-label="เพิ่มข้อที่ต้องเช็ก"><button class="btn" id="cq-add">เพิ่ม</button></div></div>
+</section>
+
+<section class="page" id="p-task" aria-labelledby="h-task">
+<h2 id="h-task">Task Status</h2>
+<p class="lead">งานในชีต Working Schedule - MKT DP (แท็บ Kaimook-2026) แก้สถานะ ใส่ลิงก์งานที่เสร็จ หรือเพิ่มงานที่นี่ ชีตจะอัปเดตตามทันที ถ้าแก้ในชีต กดรีเฟรชที่นี่ก็เห็นตรงกัน</p>
+<div class="bar-r"><button class="btn pri" id="tk-add">เพิ่มงาน</button> <button class="btn" id="tk-rf">รีเฟรชจากชีต</button> <a class="btn" href="https://docs.google.com/spreadsheets/d/1zuiBiwOuoqxA0hyXuJv7licVQXJyZXRGnK9K8PykT0o/edit?gid=1654396933" target="_blank" rel="noopener noreferrer">เปิดชีต</a> <span id="tk-sv" style="font-size:13px;color:var(--mute)"></span></div>
+<div class="tiles" id="tk-t"></div>
+<div class="chips" id="tk-fs" role="group" aria-label="กรองสถานะงาน"></div>
+<div class="chips" id="tk-fp" role="group" aria-label="กรองสถานะโพสต์"></div>
+<div class="bar-r"><input id="tk-q" type="search" placeholder="ค้นหาชื่องาน เลขงาน หรือชื่อคน" style="max-width:360px;width:100%"></div>
+<div class="tw"><table><thead><tr><th>No.</th><th>งาน</th><th>Cam Op</th><th>Editor</th><th>Status</th><th>งานที่เสร็จ</th><th>Post</th><th></th></tr></thead><tbody id="tk-b"></tbody></table></div>
 </section>
 
 <section class="page" id="p-calendar" aria-labelledby="h-calendar">
@@ -402,11 +414,64 @@ chips($('sm'),[['all','รูปแบบทั้งหมด'],['v','คลิ
 chips($('cmode'),[['post','ปฏิทินโพสต์'],['shoot','ปฏิทินถ่าย'],['edit','ปฏิทินตัด']],function(){return calMode},function(v){calMode=v;drawCal()});
 drawAll();
 
-var pages=['ideas','summary','shoot','edit','calendar'];
+var pages=['ideas','summary','shoot','edit','calendar','task'];
 function show(){var h=(location.hash||'').replace('#','');if(pages.indexOf(h)<0)h='ideas';
 pages.forEach(function(p){$('p-'+p).classList.toggle('on',p===h)});
 Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){if(b.dataset.p===h)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){b.onclick=function(){location.hash=b.dataset.p;window.scrollTo(0,0)}});
 window.addEventListener('hashchange',show);show();
+var TK=[],tkF={s:'all',p:'all',q:''},TK_ST=['For Review','Editing','Approved','In Queue'],TK_PS=['Posted','In Queue'];
+var TK_COL={'For Review':['#d93025','#fff'],'Editing':['#fff04d','#1a3b54'],'Approved':['#2f6b4f','#fff'],'In Queue':['#e8eaed','#1a3b54'],'Posted':['#2f6b4f','#fff']};
+function tkSay(m,bad){var x=$('tk-sv');x.textContent=m;x.style.color=bad?'var(--bad)':'var(--mute)'}
+function tkUrl(u){return /^https?:[/][/]/i.test(u||'')}
+function tkTime(){var d=new Date();return two(d.getHours())+':'+two(d.getMinutes())}
+function loadTasks(quiet){if(!quiet)tkSay('กำลังโหลดจากชีต...');
+fetch('/api/tasks',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+if(j.error){tkSay(j.error==='not configured'?'ยังไม่ได้เชื่อมชีต (รอตั้งค่า Apps Script)':'เชื่อมชีตไม่สำเร็จ: '+j.error,true);return}
+TK=j.rows||[];drawTask();tkSay('ซิงก์กับชีตล่าสุด '+tkTime())}).catch(function(){tkSay('เชื่อมชีตไม่สำเร็จ ลองกดรีเฟรช',true)})}
+function tkSend(body,ok){tkSay('กำลังบันทึกลงชีต...');
+fetch('/api/tasks',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){
+if(j.error){tkSay('บันทึกไม่สำเร็จ: '+j.error,true);loadTasks(true);return}
+tkSay('บันทึกลงชีตแล้ว '+tkTime());ok(j)}).catch(function(){tkSay('บันทึกไม่สำเร็จ',true);loadTasks(true)})}
+function tkPatch(r,f){tkSend({op:'update',row:r.row,n:r.n,f:f},function(){for(var k in f)r[k]=f[k];drawTask()})}
+function tkPill(el,v){var c=TK_COL[v]||['#e8eaed','#1a3b54'];el.style.background=c[0];el.style.color=c[1]}
+function tkSel(r,key,list){var s=document.createElement('select');s.style.cssText='border:0;border-radius:999px;padding:5px 10px;font-weight:500;font:inherit;font-weight:500;width:auto';var cur=r[key];var l=list.slice();if(cur&&l.indexOf(cur)<0)l.push(cur);s.innerHTML=opts(l,cur);tkPill(s,cur);s.onchange=function(){tkPill(s,s.value);tkPatch(r,(function(){var o={};o[key]=s.value;return o})())};return s}
+function drawTask(){var cnt={};TK.forEach(function(r){cnt[r.s]=(cnt[r.s]||0)+1});var post=TK.filter(function(r){return r.p==='Posted'}).length;
+var tl=$('tk-t');tl.innerHTML='';[['Approved',cnt['Approved']||0],['Editing',cnt['Editing']||0],['For Review',cnt['For Review']||0],['In Queue',cnt['In Queue']||0],['Posted',post]].forEach(function(x){var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="bar" style="background:'+(TK_COL[x[0]]||['#ccc'])[0]+'"></div><div class="n">'+x[1]+'</div><div class="l">'+x[0]+'</div>';tl.appendChild(d)});
+chips($('tk-fs'),[['all','งานทุกสถานะ']].concat(TK_ST.map(function(s){return [s,s]})),function(){return tkF.s},function(v){tkF.s=v;drawTask()});
+chips($('tk-fp'),[['all','โพสต์ทั้งหมด']].concat(TK_PS.map(function(s){return [s,s]})),function(){return tkF.p},function(v){tkF.p=v;drawTask()});
+var q=tkF.q.toLowerCase();var rows=TK.filter(function(r){return (tkF.s==='all'||r.s===tkF.s)&&(tkF.p==='all'||r.p===tkF.p)&&(!q||(r.t+' '+r.n+' '+r.c+' '+r.e).toLowerCase().indexOf(q)>=0)});
+rows.sort(function(a,b){return (+b.n||0)-(+a.n||0)||b.row-a.row});
+var tb=$('tk-b');tb.innerHTML='';
+rows.forEach(function(r){var tr=document.createElement('tr');
+tr.innerHTML='<td class="d">'+esc(r.n)+'</td><td>'+esc(r.t)+(r.d?'<span class="sub">ส่งงาน '+esc(r.d)+'</span>':'')+'</td><td>'+esc(r.c)+'</td><td>'+esc(r.e)+'</td><td class="c-s"></td><td class="c-l"></td><td class="c-p"></td><td><button class="btn sm">แก้ไข</button></td>';
+tr.querySelector('.c-s').appendChild(tkSel(r,'s',TK_ST));tr.querySelector('.c-p').appendChild(tkSel(r,'p',TK_PS));
+tr.querySelector('.c-l').innerHTML=tkUrl(r.l)?'<a href="'+esc(r.l)+'" target="_blank" rel="noopener noreferrer">เปิดงาน</a>':(r.l?esc(r.l):'<span class="dt-h">ยังไม่มีลิงก์</span>');
+tr.querySelector('button').onclick=function(){editTask(r)};tb.appendChild(tr)});
+if(!rows.length){tb.innerHTML='<tr><td colspan="8" class="dt-h">'+(TK.length?'ไม่พบงานที่ตรงกับตัวกรอง':'ยังไม่มีข้อมูลจากชีต')+'</td></tr>'}}
+function editTask(r){var isNew=!r;r=r||{row:0,n:'',d:'',t:'',c:'Kaimook',e:'Kaimook',s:'In Queue',l:'',p:'In Queue'};
+function uniq(k){var o={};TK.forEach(function(x){if(x[k])o[x[k]]=1});return Object.keys(o)}
+openDlg('<h3>'+(isNew?'เพิ่มงานใหม่ลงชีต':'แก้ไขงาน No. '+esc(r.n))+'</h3><div class="fg">'+
+'<div class="w"><label for="k-t">ชื่องาน (Job Description)</label><input id="k-t" value="'+esc(r.t)+'"></div>'+
+'<div><label for="k-c">Cam Op</label><input id="k-c" list="k-cl" value="'+esc(r.c)+'"><datalist id="k-cl">'+uniq('c').map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></div>'+
+'<div><label for="k-e">Editor</label><input id="k-e" list="k-el" value="'+esc(r.e)+'"><datalist id="k-el">'+uniq('e').map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></div>'+
+'<div><label for="k-s">Status</label><select id="k-s">'+opts(TK_ST,r.s)+'</select></div>'+
+'<div><label for="k-p">Post Status</label><select id="k-p">'+opts(TK_PS,r.p)+'</select></div>'+
+'<div class="w"><label for="k-l">ลิงก์งานที่เสร็จแล้ว (Drive Link)</label><input id="k-l" type="url" placeholder="https://..." value="'+esc(r.l)+'"></div>'+
+'<div class="w"><label for="k-d">วันที่ส่งงาน (Assign Date)</label><input id="k-d" placeholder="เช่น 08 / 12 / 26" value="'+esc(r.d)+'"></div></div>'+
+'<div class="acts"><button class="btn pri" id="k-ok">บันทึกลงชีต</button><button class="btn" id="k-cx">ยกเลิก</button></div>');
+$('k-cx').onclick=closeDlg;
+$('k-ok').onclick=function(){var t=$('k-t').value.trim();if(!t){$('k-t').focus();return}
+var nv={t:t,c:$('k-c').value.trim(),e:$('k-e').value.trim(),s:$('k-s').value,p:$('k-p').value,l:$('k-l').value.trim(),d:$('k-d').value.trim()};
+if(isNew){closeDlg();tkSend({op:'add',f:nv},function(){loadTasks(true)});return}
+var f={},any=false;for(var k in nv){if(nv[k]!==r[k]){f[k]=nv[k];any=true}}
+closeDlg();if(any)tkPatch(r,f)}}
+$('tk-add').onclick=function(){editTask(null)};
+$('tk-rf').onclick=function(){loadTasks()};
+$('tk-q').oninput=function(){tkF.q=this.value.trim();drawTask()};
+window.addEventListener('hashchange',function(){if(location.hash==='#task')loadTasks()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#task'&&$('dlg').innerHTML==='')loadTasks(true)});
+if(location.hash==='#task')loadTasks();
+
 </script>
 </body></html>
