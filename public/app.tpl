@@ -674,3 +674,30 @@ if(location.hash==='#share')shInit();
 <script>(function(){var sec=document.getElementById('p-drive');document.querySelector('main.wrap').appendChild(sec);
 var b=document.createElement('button');b.dataset.p='drive';b.textContent='Google Drive';b.onclick=function(){location.hash='drive';window.scrollTo(0,0)};document.getElementById('nav').appendChild(b);
 pages.push('drive');show()})();</script>
+<section class="page" id="p-art" aria-labelledby="h-art">
+<h2 id="h-art">Artwork</h2>
+<p class="lead">โพสต์ที่ต้องทำ Artwork ทั้งหมด เรียงตามวันลง กดแก้ไขเพื่อเปลี่ยนสถานะ ใส่ลิงก์งาน หรือเลื่อนวัน</p>
+<div class="tiles" id="aw-t"></div>
+<div class="chips" id="aw-m" aria-label="กรองตามเดือน"></div>
+<div class="chips" id="aw-f" aria-label="กรองรูปแบบ"></div>
+<div class="chips" id="aw-s" aria-label="กรองสถานะ"></div>
+<div class="tw"><table><thead><tr><th>วัน</th><th>หัวข้อ</th><th>Funnel</th><th>ทรีตเมนต์</th><th>รูปแบบ</th><th>ช่องทาง</th><th>สถานะ</th><th></th></tr></thead><tbody id="aw-b"></tbody></table></div>
+</section>
+<script>(function(){var sec=document.getElementById('p-art');document.querySelector('main.wrap').appendChild(sec);
+var nav=document.getElementById('nav'),b=document.createElement('button');b.dataset.p='art';b.textContent='Artwork';b.onclick=function(){location.hash='art';window.scrollTo(0,0)};
+var tk=nav.querySelector('[data-p="task"]');nav.insertBefore(b,tk||null);
+var aM='all',aF='all',aS='all';
+function drawArt(){var all=sched().filter(function(r){return r.fm==='a'||r.fm==='p'});
+var t=$('aw-t');t.innerHTML='';[['โพสต์ที่มี Artwork',all.length],['ต้องทำ AW',all.filter(function(r){return r.st==='ต้องทำ AW'}).length],['Artwork อย่างเดียว',all.filter(function(r){return r.fm==='a'}).length],['คลิป + Artwork',all.filter(function(r){return r.fm==='p'}).length]].forEach(function(x){var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="n">'+x[1]+'</div><div class="l">'+x[0]+'</div>';t.appendChild(d)});
+var ms=[];all.forEach(function(r){var k=mk(r);if(ms.indexOf(k)<0)ms.push(k)});
+dd($('aw-m'),[['all','ทุกเดือน']].concat(ms.map(function(k){return [k,mn(k)]})),function(){return aM},function(v){aM=v;drawArt()});
+dd($('aw-f'),[['all','รูปแบบทั้งหมด'],['a','Artwork อย่างเดียว'],['p','คลิป + Artwork']],function(){return aF},function(v){aF=v;drawArt()});
+var ss=[];all.forEach(function(r){if(r.st&&ss.indexOf(r.st)<0)ss.push(r.st)});
+dd($('aw-s'),[['all','ทุกสถานะ']].concat(STS.filter(function(s){return ss.indexOf(s)>=0}).concat(ss.filter(function(s){return STS.indexOf(s)<0})).map(function(s){return [s,s]})),function(){return aS},function(v){aS=v;drawArt()});
+var tb=$('aw-b');tb.innerHTML='';var lastM=null,rows=all.filter(function(r){return (aM==='all'||mk(r)===aM)&&(aF==='all'||r.fm===aF)&&(aS==='all'||r.st===aS)});
+if(!rows.length)tb.innerHTML='<tr><td colspan="8" class="dt-h">ไม่มีโพสต์ที่ตรงกับตัวกรอง</td></tr>';
+rows.forEach(function(r){var m=mk(r);if(m!==lastM){lastM=m;var hr=document.createElement('tr');hr.innerHTML='<td colspan="8" style="font-weight:500;padding-top:14px">'+mn(m)+'</td>';tb.appendChild(hr)}var tr=document.createElement('tr');
+tr.innerHTML='<td class="d">'+fw(r.d)+'</td><td>'+esc(r.t)+lkIc(r)+(r.n?'<span class="sub">'+esc(r.n)+'</span>':'')+'</td><td>'+pill(r.f)+'</td><td>'+esc(r.tr)+'</td><td>'+fmt(r.fm)+'</td><td>'+esc(r.ch)+'</td><td class="st'+(r.st==='ต้องทำ AW'?' warn':'')+'">'+esc(r.st)+'</td><td><button class="btn sm">แก้ไข</button></td>';
+tr.querySelector('button').onclick=function(){editPost(r.id)};tb.appendChild(tr)})}
+var da=drawAll;drawAll=function(){da();drawArt()};drawArt();
+pages.push('art');show()})();</script>
