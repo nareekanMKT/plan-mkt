@@ -446,8 +446,8 @@ var q=tkF.q.toLowerCase();var rows=TK.filter(function(r){return (tkF.s==='all'||
 rows.sort(function(a,b){return (+a.n||0)-(+b.n||0)||a.row-b.row});
 var tb=$('tk-b');tb.innerHTML='';
 rows.forEach(function(r){var tr=document.createElement('tr');
-tr.innerHTML='<td class="d">'+esc(r.n)+'</td><td>'+esc(r.t)+(r.d?'<span class="sub">ส่งงาน '+esc(r.d)+'</span>':'')+'</td><td>'+esc(r.c)+'</td><td>'+esc(r.e)+'</td><td class="c-s"></td><td class="c-l"></td><td class="c-p"></td><td><button class="btn sm">แก้ไข</button></td>';
-tr.querySelector('.c-s').appendChild(tkSel(r,'s',TK_ST));tr.querySelector('.c-p').appendChild(tkSel(r,'p',TK_PS));
+tr.innerHTML='<td class="d">'+esc(r.n)+'</td><td>'+esc(r.t)+(r.d?'<span class="sub">ส่งงาน '+esc(r.d)+'</span>':'')+'</td><td class="c-c"></td><td class="c-e"></td><td class="c-s"></td><td class="c-l"></td><td class="c-p"></td><td><button class="btn sm">แก้ไข</button></td>';
+tr.querySelector('.c-c').appendChild(tkSel(r,'c',TK_PPL));tr.querySelector('.c-e').appendChild(tkSel(r,'e',TK_PPL));tr.querySelector('.c-s').appendChild(tkSel(r,'s',TK_ST));tr.querySelector('.c-p').appendChild(tkSel(r,'p',TK_PS));
 tr.querySelector('.c-l').innerHTML=tkUrl(r.l)?'<a href="'+esc(r.l)+'" target="_blank" rel="noopener noreferrer">เปิดงาน</a>':(r.l?esc(r.l):'<span class="dt-h">ยังไม่มีลิงก์</span>');
 tr.querySelector('button').onclick=function(){editTask(r)};tb.appendChild(tr)});
 if(!rows.length){tb.innerHTML='<tr><td colspan="8" class="dt-h">'+(TK.length?'ไม่พบงานที่ตรงกับตัวกรอง':'ยังไม่มีข้อมูลจากชีต')+'</td></tr>'}}
@@ -577,6 +577,7 @@ sm.innerHTML='<option value="0"'+(TKM.m===0?' selected':'')+'>ทุกเดื
 sy.onchange=function(){TKM.y=+sy.value;drawTask()};sm.onchange=function(){TKM.m=+sm.value;drawTask()};
 TK=ALL.filter(function(r){if(!r._dt)return false;if(+r._dt.slice(0,4)!==TKM.y)return false;return !TKM.m||+r._dt.slice(5,7)===TKM.m});
 try{_dtM()}finally{TK=ALL}};
+var TK_PPL=['Kaimook','Jame','P,Bas','Not know'];TK_COL['Kaimook']=['#d9ead3','#2f6b4f'];TK_COL['Jame']=['#cfe2f3','#1c4587'];TK_COL['P,Bas']=['#fbd0b5','#7a3b12'];TK_COL['Not know']=['#e8eaed','#1a3b54'];
 if(location.hash==='#task'&&TK.length)drawTask();
 
 </script>
