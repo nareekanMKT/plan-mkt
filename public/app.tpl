@@ -593,3 +593,4 @@ if(location.hash==='#task'&&TK.length)drawTask();
 
 </script>
 </body></html>
+<style>#tk-t{display:none!important}</style>
