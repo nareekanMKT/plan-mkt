@@ -127,6 +127,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 @media (max-width:520px){.cd{height:58px;font-size:12px;padding:2px 3px 10px}.cd .tg{font-size:10px}.cd .ic svg{width:10px;height:10px}.fg{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.page.on{animation:in .18s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
 </style>
+<style>#pl{display:none!important}</style>
 </head>
 <body>
 <header class="top"><div class="wrap">
