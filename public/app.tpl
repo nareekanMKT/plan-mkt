@@ -138,6 +138,7 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <button data-p="shoot">แพลนถ่าย</button>
 <button data-p="edit">แพลนตัด</button>
 <button data-p="task">Task Status</button>
+<button data-p="share">SHARE Calendar</button>
 </nav>
 </div></header>
 <main class="wrap">
@@ -201,6 +202,14 @@ input,select,textarea{background:var(--card);border:1px solid var(--line);border
 <div class="tw"><table><thead><tr><th>No.</th><th>งาน</th><th>Cam Op</th><th>Editor</th><th>Status</th><th>งานที่เสร็จ</th><th>Post</th><th></th></tr></thead><tbody id="tk-b"></tbody></table></div>
 </section>
 
+<section class="page" id="p-share" aria-labelledby="h-share">
+<h2 id="h-share">SHARE Content Calendar</h2>
+<p class="lead">ปฏิทินโพสต์จากชีต SHARE Content Calendar (แท็บ Posting Chanel) กดที่คลิปเพื่อแก้ชื่อหรือสี ติ๊กช่องทางที่โพสต์แล้ว หรือกด + เพิ่มคลิป ชีตจะอัปเดตตามทันที</p>
+<div class="bar-r"><button class="btn" id="sh-rf">รีเฟรชจากชีต</button> <a class="btn" href="https://docs.google.com/spreadsheets/d/13MtEK7fkVfTcOAh_nwFWuWXhbeTAbtP3VfJHv0IbC-Q/edit?gid=1151531116" target="_blank" rel="noopener noreferrer">เปิดชีต</a> <span id="sh-sv" style="font-size:13px;color:var(--mute)"></span></div>
+<div class="bar-r"><label>ปี <select id="sh-y"></select></label> <label>เดือน <select id="sh-m"></select></label></div>
+<div id="sh-lg" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+<div id="sh-g" style="overflow-x:auto"></div>
+</section>
 <section class="page" id="p-calendar" aria-labelledby="h-calendar">
 <h2 id="h-calendar">ปฏิทินงาน</h2>
 <p class="lead">เลือกดูได้ 4 แบบ: ภาพรวมว่าแต่ละวันชิชาและไข่มุกทำอะไร ปฏิทินถ่าย ปฏิทินตัด และปฏิทินโพสต์ กดที่วันเพื่อดูรายละเอียดของวันนั้น</p>
@@ -426,7 +435,7 @@ dd($('sm'),[['all','รูปแบบทั้งหมด'],['v','คลิป
 dd($('cmode'),[['all','ปฏิทินงานภาพรวม'],['shoot','ปฏิทินถ่าย'],['edit','ปฏิทินตัด'],['post','ปฏิทินโพสต์']],function(){return calMode},function(v){calMode=v;drawCal()});
 drawAll();
 
-var pages=['ideas','summary','shoot','edit','calendar','task'];
+var pages=['ideas','summary','shoot','edit','calendar','task','share'];
 function show(){var h=(location.hash||'').replace('#','');if(pages.indexOf(h)<0)h='calendar';
 pages.forEach(function(p){$('p-'+p).classList.toggle('on',p===h)});
 Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){if(b.dataset.p===h||(b.dataset.g||'').split(' ').indexOf(h)>=0)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
@@ -590,6 +599,46 @@ TK=ALL.filter(function(r){if(!r._dt)return false;if(+r._dt.slice(0,4)!==TKM.y)re
 try{_dtM()}finally{TK=ALL}};
 var TK_PPL=['Kaimook','Jame','P,Bas','Not know'];TK_COL['Kaimook']=['#d9ead3','#2f6b4f'];TK_COL['Jame']=['#cfe2f3','#1c4587'];TK_COL['P,Bas']=['#fbd0b5','#7a3b12'];TK_COL['Not know']=['#e8eaed','#1a3b54'];
 if(location.hash==='#task'&&TK.length)drawTask();
+
+
+var SH={months:[],data:null,y:0,m:0,busy:false},SH_PL=['Facebook','Instagram','LINE','Google Business','YouTube','TikTok','Lemon8','อื่นๆ'],SH_PS=['FB','IG','LINE','GBP','YT','TT','L8','+'],SH_TY=[['#b4a7d6','คลิปคอนเทนต์'],['#00ffff','แนะนำทันตแพทย์'],['#00ff00','โฆษณา/โปรโมชัน'],['#ffff00','Event Day'],['#ff9900','วันสำคัญ/เทศกาล'],['#ff00ff','Broadcast Line OA']],SH_DOW=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+function shSay(m,bad){var x=$('sh-sv');if(!x)return;x.textContent=m;x.style.color=bad?'var(--bad)':'var(--mute)'}
+function shGet(y,m,quiet){if(!quiet)shSay('กำลังโหลดจากชีต...');var q=y?'?y='+y+'&m='+m:'';
+return fetch('/api/share'+q,{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j.error){shSay('เชื่อมต่อชีตไม่สำเร็จ ('+j.error+')',true);return null}SH.months=j.months||[];SH.data=j.data;if(j.data){SH.y=j.data.y;SH.m=j.data.m}shSay('ซิงก์กับชีตล่าสุด '+tkTime());drawShare();return j}).catch(function(){shSay('เชื่อมต่อชีตไม่สำเร็จ',true);return null})}
+function shInit(){var n=new Date();shGet(n.getFullYear(),n.getMonth()+1).then(function(j){if(j&&!j.data&&SH.months.length){var l=SH.months[SH.months.length-1];shGet(l.y,l.m)}})}
+function shSend(body,ok){shSay('กำลังบันทึกลงชีต...');return fetch('/api/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){shSay('บันทึกลงชีตแล้ว '+tkTime());if(ok)ok(j);return shGet(SH.y,SH.m,true)}shSay(j&&j.error==='stale'?'ชีตถูกแก้ไปแล้ว รีเฟรชแล้วลองใหม่':'บันทึกไม่สำเร็จ ('+((j&&j.error)||'?')+')',true);return shGet(SH.y,SH.m,true)}).catch(function(){shSay('บันทึกไม่สำเร็จ',true)})}
+function shBg(c){c=(c||'').toLowerCase();return (!c||c==='#ffffff')?'#fff':c}
+function shDlg(it,day,wk){var isNew=!it;var sel=isNew?SH_TY[0][0]:shBg(it.bg);
+var tys=SH_TY.map(function(x){return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0"><input type="radio" name="sh-c" value="'+x[0]+'"'+(x[0]===sel?' checked':'')+'><span style="background:'+x[0]+';border:1px solid #888;width:16px;height:16px;display:inline-block;border-radius:3px"></span>'+x[1]+'</label>'}).join('');
+openDlg('<h3>'+(isNew?'เพิ่มคลิป วันที่ '+day.day:'แก้คลิป')+'</h3><div class="fg"><label for="sh-t">ชื่อรายการ (รูปแบบ: DP All ชื่อคลิป 19.00 / chicha)</label><textarea id="sh-t" rows="3" style="width:100%">'+(isNew?'':esc(it.text))+'</textarea></div><div class="fg"><div>ประเภท (สีช่อง)</div>'+tys+'</div><div class="acts"><button class="btn pri" id="sh-ok">'+(isNew?'เพิ่มลงชีต':'บันทึก')+'</button><button class="btn" id="sh-x">ยกเลิก</button>'+(isNew?'':'<button class="btn" id="sh-del" style="margin-left:auto;color:var(--bad)">ลบคลิป</button>')+'</div>');
+$('sh-x').onclick=closeDlg;
+function col(){var r=document.querySelector('input[name="sh-c"]:checked');return r?r.value:SH_TY[0][0]}
+$('sh-ok').onclick=function(){var txt=$('sh-t').value.trim();if(!txt){$('sh-t').focus();return}var c=col();closeDlg();
+if(isNew){shSend({op:'add',numRow:wk.numRow,c0:day.c0,text:txt,color:c})}
+else{var jobs=Promise.resolve();if(txt!==it.text)jobs=jobs.then(function(){return shSend({op:'text',row:it.row,c0:day.c0,text:txt,old:it.text})});if(c!==shBg(it.bg))jobs=jobs.then(function(){return shSend({op:'color',row:it.row,c0:day.c0,color:c})})}};
+if(!isNew)$('sh-del').onclick=function(){if(!confirm('ลบคลิปนี้ออกจากชีต?'))return;closeDlg();shSend({op:'delete',row:it.row,c0:day.c0,old:it.text})}}
+function drawShare(){var d=SH.data;var sy=$('sh-y'),sm=$('sh-m');if(!sy)return;var ys=[];SH.months.forEach(function(x){if(ys.indexOf(x.y)<0)ys.push(x.y)});
+sy.innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(y===SH.y?' selected':'')+'>'+y+'</option>'}).join('');
+sm.innerHTML=SH.months.filter(function(x){return x.y===SH.y}).map(function(x){return '<option value="'+x.m+'"'+(x.m===SH.m?' selected':'')+'>'+MNAME[x.m-1]+'</option>'}).join('');
+sy.onchange=function(){var l=SH.months.filter(function(x){return x.y===+sy.value});var pm=l.filter(function(x){return x.m===SH.m})[0]||l[l.length-1];if(pm)shGet(pm.y,pm.m)};
+sm.onchange=function(){shGet(SH.y,+sm.value)};
+$('sh-lg').innerHTML=SH_TY.map(function(x){return '<span style="background:'+x[0]+';border:1px solid #888;border-radius:10px;padding:1px 8px;font-size:12px">'+x[1]+'</span>'}).join('');
+var g=$('sh-g');if(!d){g.innerHTML='<p>ไม่พบข้อมูลเดือนนี้ในชีต</p>';return}
+var h='<table style="border-collapse:collapse;width:100%;min-width:980px;table-layout:fixed"><thead><tr>';SH_DOW.forEach(function(n){h+='<th style="background:#6aa84f;color:#fff;border:1px solid #888;padding:6px">'+n+'</th>'});h+='</tr></thead><tbody>';
+d.weeks.forEach(function(wk,wi){h+='<tr>';wk.days.forEach(function(dy,di){if(!dy.day){h+='<td style="background:#ccc;border:1px solid #888"></td>';return}
+h+='<td style="border:1px solid #888;vertical-align:top;padding:4px;background:'+(di===0?'#f1f1f1':'#fff')+'"><div style="text-align:right;font-weight:700;font-size:15px">'+dy.day+'</div>';
+dy.items.forEach(function(it,ii){h+='<div style="background:'+shBg(it.bg)+';border:1px solid #bbb;border-radius:4px;margin:3px 0;padding:3px 5px;font-size:12px;line-height:1.35"><div class="shi" data-w="'+wi+'" data-d="'+di+'" data-i="'+ii+'" tabindex="0" role="button" style="cursor:pointer;white-space:pre-wrap">'+esc(it.text)+'</div><div style="margin-top:2px">';
+it.ticks.forEach(function(tk,p){if(tk===null)return;h+='<button class="sht" data-w="'+wi+'" data-d="'+di+'" data-i="'+ii+'" data-p="'+p+'" aria-pressed="'+tk+'" title="'+SH_PL[p]+'" style="border:1px solid #666;border-radius:10px;font-size:10px;padding:0 5px;margin:1px;cursor:pointer;background:'+(tk?'#2f6b4f':'#fff')+';color:'+(tk?'#fff':'#333')+'">'+SH_PS[p]+'</button>'});
+h+='</div></div>'});
+h+='<button class="shn btn sm" data-w="'+wi+'" data-d="'+di+'" style="font-size:12px">+ เพิ่มคลิป</button></td>'});h+='</tr>'});h+='</tbody></table>';g.innerHTML=h;
+function it_(el){var w=d.weeks[+el.getAttribute('data-w')],dy=w.days[+el.getAttribute('data-d')];return {w:w,dy:dy,it:dy.items[+el.getAttribute('data-i')]}}
+Array.prototype.forEach.call(g.querySelectorAll('.shi'),function(el){var o=function(){var x=it_(el);shDlg(x.it,x.dy,x.w)};el.onclick=o;el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();o()}}});
+Array.prototype.forEach.call(g.querySelectorAll('.sht'),function(el){el.onclick=function(){var x=it_(el),p=+el.getAttribute('data-p'),nv=!x.it.ticks[p];x.it.ticks[p]=nv;el.setAttribute('aria-pressed',String(nv));el.style.background=nv?'#2f6b4f':'#fff';el.style.color=nv?'#fff':'#333';shSend({op:'tick',row:x.it.row,c0:x.dy.c0,p:p,v:nv})}});
+Array.prototype.forEach.call(g.querySelectorAll('.shn'),function(el){el.onclick=function(){var w=d.weeks[+el.getAttribute('data-w')],dy=w.days[+el.getAttribute('data-d')];shDlg(null,dy,w)}})}
+$('sh-rf').onclick=function(){shGet(SH.y,SH.m)};
+window.addEventListener('hashchange',function(){if(location.hash==='#share'&&!SH.data)shInit()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#share'&&SH.y)shGet(SH.y,SH.m,true)});
+if(location.hash==='#share')shInit();
 
 </script>
 </body></html>
