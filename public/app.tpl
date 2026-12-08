@@ -800,7 +800,7 @@ var box=document.createElement('div');box.id='shs';box.className='item';box.styl
 if(ss.length)box.firstChild.appendChild(cbtn(function(){return txt}));$('cal').parentNode.insertBefore(box,$('cal').nextSibling)};
 drawShoot();drawEdit();drawCal()})();</script>
 <script>(function(){function ld(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-var LIB=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'];
+var LIB=['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js'];
 var LV='--bg:#f3f8fc;--card:#ffffff;--ink:#1a3b54;--mute:#5a6d7d;--line:#d6e6f2;--accent:#2f7fcb;--onacc:#ffffff;--soft:#e8f3fb;--warn:#fff3c4;--off:#e9edf0;--bad:#b3402a;color-scheme:light;';
 function blk(html,css,pb){var d=document.createElement('div');if(pb)d.dataset.pb='1';d.style.cssText=LV+'width:1000px;padding:14px 28px;background:#fff;color:#1a3b54;font-family:var(--font);'+(css||'');if(typeof html==='string')d.innerHTML=html;else d.appendChild(html);return d}
 function mkPdf(b){var cm=document.querySelector('#cal .cm'),cg=document.querySelector('#cal .cg'),pre=document.querySelector('#shs pre');if(!cm||!cg)return;var o=b.textContent;b.disabled=true;b.textContent='กำลังทำ PDF...';
