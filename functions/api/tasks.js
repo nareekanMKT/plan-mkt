@@ -1,4 +1,4 @@
-const SCRIPT_URL = ''; // set after Apps Script deploy
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby_qg9yXI1XJzxdkgmGnnqb5Jv-MZ9JhSr3DPPUhgDjFow8mvp9jCaDNZSwQe-fCB6E/exec';
 const KEY = 'dp-7c1f9a4e2b6d8305';
 const H = {'content-type':'application/json','cache-control':'no-store'};
 export async function onRequestGet(){
