@@ -736,3 +736,33 @@ ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)retur
 chips(el,ids,function(){return o[0]},function(x){location.hash=x;window.scrollTo(0,0)});Array.prototype.forEach.call(el.children,function(b){b.style.cssText='font-size:14px;padding:6px 16px'})})})();</script>
 <script>(function(){var c=$('cal'),d=$('det');if(!c||!d)return;c.parentNode.insertBefore(d,c);d.style.margin='0 0 14px';
 if(!curDay){var t=new Date();curDay=t.getFullYear()+'-'+two(t.getMonth()+1)+'-'+two(t.getDate());drawCal()}})();</script>
+<style>#det .eb{margin-left:6px}#tb tr,#aw-b tr,#tk-b tr{cursor:pointer}</style>
+<script>(function(){var WHO={k:'ไข่มุก',c:'ชิชา'};function W(){if(!Array.isArray(S.W))S.W=[];return S.W}
+function btn(lab,fn){var b=document.createElement('button');b.className='btn sm eb';b.textContent=lab;b.onclick=fn;return b}
+function grp(det,name){var g=document.createElement('div');g.className='item';g.innerHTML='<div style="font-weight:500">'+name+'</div>';var ul=document.createElement('ul');ul.style.cssText='margin:4px 0 0;padding-left:20px';g.appendChild(ul);det.appendChild(g);return ul}
+function li(ul,html,lab,fn){var l=document.createElement('li');l.style.margin='4px 0';l.innerHTML=html;if(fn)l.appendChild(btn(lab,fn));ul.appendChild(l)}
+showAllDay=function(k){var det=$('det');det.innerHTML='<div class="dd">'+fw(k)+'</div>';
+var ss=S.S.filter(function(x){return x.d===k}),es=(edMap()[k]||[]).slice().sort(function(a,b){return (+a.code||0)-(+b.code||0)}),ob=S.O.filter(function(o){return o.d===k}),ps=sched().filter(function(r){return r.d===k});
+var m=grp(det,'ไข่มุก');
+ss.forEach(function(x){li(m,'ถ่ายครั้งที่ '+esc(String(x.c).replace('T',''))+' · '+esc(x.br)+' ('+esc(x.bc||'-')+') '+S.P.filter(function(r){return r.sh===x.c}).length+' คลิป'+(x.who?'<div class="dt-h">'+esc(x.who)+'</div>':''),'แก้ไขวันถ่าย',function(){editShoot(x.c)})});
+es.forEach(function(r){li(m,'ตัด #'+esc(r.code)+' '+esc(r.t)+' <span class="tag">'+esc(r.st)+'</span>','แก้ไขคลิป',function(){editPost(r.id)})});
+ob.forEach(function(o){li(m,esc(o.l),'ลบวันหยุด',function(){S.O.splice(S.O.indexOf(o),1);changed()})});
+if(!m.children.length)li(m,'<span class="dt-h">ไม่มีงานในแพลน</span>');
+var c=grp(det,'ชิชา');
+ss.forEach(function(x){if(/ชิชา/.test(x.who||''))li(c,'เข้ากองถ่ายครั้งที่ '+esc(String(x.c).replace('T',''))+' · '+esc(x.br),'แก้ไข',function(){editShoot(x.c)})});
+ps.forEach(function(r){li(c,'ลงโพสต์: '+esc(r.t)+' <span class="tag">'+esc(r.ch)+'</span> <span class="tag">'+esc(r.st)+'</span>','แก้ไขโพสต์',function(){editPost(r.id)})});
+if(!c.children.length)li(c,'<span class="dt-h">ไม่มีงานในแพลน</span>');
+var ws=W().filter(function(w){return w.d===k});var g=document.createElement('div');g.className='item';g.innerHTML='<div style="font-weight:500">งานที่เพิ่มเอง</div>';
+if(!ws.length){var e=document.createElement('div');e.className='dt-h';e.textContent='ยังไม่มี';g.appendChild(e)}
+ws.forEach(function(w){var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;margin:4px 0';
+r.innerHTML='<input type="checkbox" aria-label="ทำเสร็จแล้ว" style="width:auto"><select aria-label="ใครทำ" style="width:auto"><option value="k">ไข่มุก</option><option value="c">ชิชา</option></select><input aria-label="งาน" style="flex:1'+(w.x?';text-decoration:line-through;color:var(--mute)':'')+'"><button class="btn sm">ลบ</button>';
+var q=r.querySelectorAll('input');q[0].checked=!!w.x;q[1].value=w.t;r.querySelector('select').value=w.w;
+q[0].onchange=function(){w.x=this.checked;changed()};r.querySelector('select').onchange=function(){w.w=this.value;changed()};
+q[1].onchange=function(){var v=this.value.trim();if(v){w.t=v;changed()}};r.querySelector('button').onclick=function(){S.W.splice(S.W.indexOf(w),1);changed()};g.appendChild(r)});
+var f=document.createElement('div');f.className='add';f.innerHTML='<select aria-label="ใครทำ" style="width:auto"><option value="k">ไข่มุก</option><option value="c">ชิชา</option></select><input placeholder="เพิ่มงานของวันนี้" aria-label="งาน"><button class="btn pri">เพิ่มงาน</button>';
+var add=function(){var t=f.querySelector('input').value.trim();if(!t){f.querySelector('input').focus();return}W().push({d:k,w:f.querySelector('select').value,t:t});changed()};
+f.querySelector('button').onclick=add;f.querySelector('input').onkeydown=function(e){if(e.key==='Enter')add()};g.appendChild(f);det.appendChild(g);
+var a=document.createElement('div');a.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';a.appendChild(btn('+ โพสต์วันนี้',function(){editPost(null,k)}));a.appendChild(btn('+ วันถ่ายวันนี้',function(){editShoot(null,k)}));
+if(!ob.length)a.appendChild(btn('+ ไข่มุกหยุดวันนี้',function(){S.O.push({d:k,l:'ไข่มุกไม่ว่าง'});changed()}));det.appendChild(a)};
+document.addEventListener('click',function(e){var tr=e.target.closest&&e.target.closest('#tb tr,#aw-b tr,#tk-b tr');if(!tr||e.target.closest('button,a,input,select,textarea,label'))return;var b=tr.querySelector('button.btn');if(b)b.click()});
+if(curDay&&calMode==='all')showDay(curDay)})();</script>
