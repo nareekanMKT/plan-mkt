@@ -643,3 +643,14 @@ if(location.hash==='#share')shInit();
 </script>
 </body></html>
 <style>#tk-t{display:none!important}</style>
+<section class="page" id="p-drive" aria-labelledby="h-drive">
+<h2 id="h-drive">Google Drive</h2>
+<p class="lead">โฟลเดอร์สำหรับอัปงานที่เสร็จแล้ว กด "อัปโหลดงาน" จะเปิดโฟลเดอร์ใน Google Drive แล้วลากไฟล์ลงไปได้เลย ถ้ารายการไฟล์ด้านล่างไม่ขึ้น ให้ล็อกอิน Google ด้วยบัญชีที่มีสิทธิ์เข้าโฟลเดอร์</p>
+<div class="sec"><h3>VDO Contents Marketing</h3><a class="btn pri" href="https://drive.google.com/drive/folders/18xXXgOF8ZsKn9Si50tZcjZcA4IfaggXN" target="_blank" rel="noopener noreferrer">อัปโหลดงาน</a></div>
+<iframe src="https://drive.google.com/embeddedfolderview?id=18xXXgOF8ZsKn9Si50tZcjZcA4IfaggXN#grid" title="VDO Contents Marketing" loading="lazy" style="width:100%;height:420px;border:1px solid var(--line);border-radius:10px;background:var(--card)"></iframe>
+<div class="sec"><h3>Testimonial - SS DP</h3><a class="btn pri" href="https://drive.google.com/drive/folders/1uPCKUfwn08Cou520FLHpUIq-pVq_wriD" target="_blank" rel="noopener noreferrer">อัปโหลดงาน</a></div>
+<iframe src="https://drive.google.com/embeddedfolderview?id=1uPCKUfwn08Cou520FLHpUIq-pVq_wriD#grid" title="Testimonial - SS DP" loading="lazy" style="width:100%;height:420px;border:1px solid var(--line);border-radius:10px;background:var(--card)"></iframe>
+</section>
+<script>(function(){var sec=document.getElementById('p-drive');document.querySelector('main.wrap').appendChild(sec);
+var b=document.createElement('button');b.dataset.p='drive';b.textContent='Google Drive';b.onclick=function(){location.hash='drive';window.scrollTo(0,0)};document.getElementById('nav').appendChild(b);
+pages.push('drive');show()})();</script>
