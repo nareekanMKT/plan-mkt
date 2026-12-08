@@ -731,3 +731,6 @@ drawCal()})();</script>
 <script>(function(){var ids=[['shoot','แพลนถ่าย'],['edit','แพลนตัด'],['task','Task Status']];
 ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)return;var el=sec.querySelector('.chips[aria-label="เลือกหน้า Video"]');if(!el)return;el.style.cssText='';el.setAttribute('role','group');
 chips(el,ids,function(){return o[0]},function(v){location.hash=v;window.scrollTo(0,0)});Array.prototype.forEach.call(el.children,function(b){b.style.cssText='font-size:14px;padding:6px 16px'})})})();</script>
+<script>(function(){var ids=[['task','Task Status'],['edit','แพลนตัด'],['shoot','แพลนถ่าย']],v=document.querySelector('#nav [data-g="shoot edit task"]');if(v){v.dataset.p='task';v.onclick=function(){location.hash='task';window.scrollTo(0,0)}}
+ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)return;var el=sec.querySelector('.chips[aria-label="เลือกหน้า Video"]');if(!el)return;
+chips(el,ids,function(){return o[0]},function(x){location.hash=x;window.scrollTo(0,0)});Array.prototype.forEach.call(el.children,function(b){b.style.cssText='font-size:14px;padding:6px 16px'})})})();</script>
