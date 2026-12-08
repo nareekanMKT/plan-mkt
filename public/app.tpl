@@ -711,3 +711,20 @@ var b=nav.querySelector('[data-p="shoot"]');if(!b)return;b.textContent='Video';b
 ['edit','task'].forEach(function(p){var x=nav.querySelector('[data-p="'+p+'"]');if(x)x.remove()});
 ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)return;var d=document.createElement('div');d.className='chips';d.setAttribute('aria-label','เลือกหน้า Video');sec.insertBefore(d,sec.firstChild);
 dd(d,ids,function(){return o[0]},function(v){location.hash=v;window.scrollTo(0,0)})});show()})();</script>
+<style>#cal .cd{height:auto;min-height:62px}</style>
+<script>(function(){var WHO={k:'ไข่มุก',c:'ชิชา'};
+function W(){if(!Array.isArray(S.W))S.W=[];return S.W}
+var oc=drawCal;drawCal=function(){oc();if(calMode!=='all')return;var by={};W().forEach(function(w){(by[w.d]=by[w.d]||[]).push(w)});
+var cal=$('cal');if(!cal)return;var y=0,m=0;Array.prototype.forEach.call(cal.children,function(el){if(el.classList.contains('cm')){var p=el.textContent.trim().split(' ');m=MNAME.indexOf(p[0])+1;y=+p[1];return}
+if(!el.classList.contains('cg')||!m)return;var d=0;Array.prototype.forEach.call(el.querySelectorAll('button.cd'),function(b){d++;var k=y+'-'+two(m)+'-'+two(d),ws=by[k];if(!ws)return;
+var left=ws.filter(function(w){return !w.x}).length;var s=document.createElement('span');s.className='tg';s.style.color='var(--accent)';s.textContent='+ งาน '+ws.length+(left<ws.length?' (เสร็จ '+(ws.length-left)+')':'');b.appendChild(s)})})};
+var os=showAllDay;showAllDay=function(k){os(k);var det=$('det'),ws=W().filter(function(w){return w.d===k});
+var g=document.createElement('div');g.className='item';g.innerHTML='<div style="font-weight:500;margin-top:6px">งานที่เพิ่มเอง</div>';
+if(!ws.length){var e=document.createElement('div');e.className='dt-h';e.textContent='ยังไม่มี';g.appendChild(e)}
+ws.forEach(function(w){var r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center;margin:4px 0';
+r.innerHTML='<input type="checkbox" aria-label="ทำเสร็จแล้ว"'+(w.x?' checked':'')+' style="width:auto"><span class="tag">'+esc(WHO[w.w]||w.w)+'</span><span style="flex:1'+(w.x?';text-decoration:line-through;color:var(--mute)':'')+'">'+esc(w.t)+'</span><button class="btn sm">ลบ</button>';
+r.querySelector('input').onchange=function(){w.x=this.checked;changed()};r.querySelector('button').onclick=function(){S.W.splice(S.W.indexOf(w),1);changed()};g.appendChild(r)});
+var f=document.createElement('div');f.className='add';f.innerHTML='<select aria-label="ใครทำ" style="width:auto"><option value="k">ไข่มุก</option><option value="c">ชิชา</option></select><input placeholder="เพิ่มงานของวันนี้" aria-label="งาน"><button class="btn pri">เพิ่มงาน</button>';
+var add=function(){var t=f.querySelector('input').value.trim();if(!t){f.querySelector('input').focus();return}W().push({d:k,w:f.querySelector('select').value,t:t});changed()};
+f.querySelector('button').onclick=add;f.querySelector('input').onkeydown=function(e){if(e.key==='Enter')add()};g.appendChild(f);det.appendChild(g)};
+drawCal()})();</script>
