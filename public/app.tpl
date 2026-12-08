@@ -706,3 +706,8 @@ var b=nav.querySelector('[data-p="sst"]');if(!b)return;b.textContent='Testimonia
 ['dpt','dpp'].forEach(function(p){var x=nav.querySelector('[data-p="'+p+'"]');if(x)x.remove()});
 ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)return;var d=document.createElement('div');d.className='chips';d.setAttribute('aria-label','เลือกหน้า Testimonial');sec.insertBefore(d,sec.firstChild);
 dd(d,ids,function(){return o[0]},function(v){location.hash=v;window.scrollTo(0,0)})});show()})();</script>
+<script>(function(){var ids=[['shoot','แพลนถ่าย'],['edit','แพลนตัด'],['task','Task Status']],nav=document.getElementById('nav');
+var b=nav.querySelector('[data-p="shoot"]');if(!b)return;b.textContent='Video';b.dataset.g='shoot edit task';
+['edit','task'].forEach(function(p){var x=nav.querySelector('[data-p="'+p+'"]');if(x)x.remove()});
+ids.forEach(function(o){var sec=document.getElementById('p-'+o[0]);if(!sec)return;var d=document.createElement('div');d.className='chips';d.setAttribute('aria-label','เลือกหน้า Video');sec.insertBefore(d,sec.firstChild);
+dd(d,ids,function(){return o[0]},function(v){location.hash=v;window.scrollTo(0,0)})});show()})();</script>
