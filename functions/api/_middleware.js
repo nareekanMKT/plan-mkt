@@ -141,8 +141,8 @@ function taskMessages(body, before, after) {
   if (f.l && f.l !== old.l) {
     const verb = old.l ? 'แก้งาน' : 'ส่งงาน';
     out.push({ cat: 'send', text:
-      `${HEAD}${verb}โดยน้อง ${editor} ครับผม\n` +
-        `${title}\nสถานะ: ${st(cur.s)}\n${oneLink(f.l)}` });
+      `เด่นทอง Update คร้าบ @ten\n: ${verb}โดยน้อง ${editor} ครับผม\n\n` +
+        `${cur.t || title}\nสถานะ: ${st(cur.s)}\n${oneLink(f.l)}` });
   } else if (f.s && f.s !== old.s) {
     out.push({ cat: 'status', text:
       `${HEAD}อัปเดตสถานะงานครับผม\n` +
