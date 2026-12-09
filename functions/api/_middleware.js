@@ -59,11 +59,12 @@ async function pushLine(env, texts) {
   // รวมหลายแจ้งเตือนเป็นข้อความเดียว เพื่อประหยัดโควตา
   const text = texts.join('\n\n━━━━━━━━━━\n\n').slice(0, 4900);
   for (const to of await allGroups(env)) {
-    await fetch('https://api.line.me/v2/bot/message/push', {
+    const r = await fetch('https://api.line.me/v2/bot/message/push', {
       method: 'POST',
       headers: { Authorization: `Bearer ${String(env.LINE_TOKEN).trim()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ to, messages: [{ type: 'text', text }] }),
     });
+    console.log('LINE push', to.slice(0, 6), r.status, r.ok ? '' : await r.text());
   }
 }
 
@@ -228,6 +229,7 @@ export async function onRequest(context) {
         const settings = await loadSettings(env);
         if (!settings.on || inQuietTime(settings)) return;
         texts = texts.filter((m) => settings.cats.includes(m.cat)).map((m) => m.text);
+        console.log('LINE alert', kind, body && body.op, texts.length);
         await pushLine(env, texts);
       } catch (e) {
         console.log('LINE alert failed', e);
