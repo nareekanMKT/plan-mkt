@@ -81,6 +81,25 @@ async function setGroup(env, gid, on, auto = false) {
   await env.DENTHONG.put('muted', JSON.stringify(m));
 }
 
+// จำชื่อ/รหัสคนที่พิมพ์ในกลุ่ม (ใช้แท็ก @ten จริงตอนแจ้งส่งงาน)
+async function rememberMember(env, gid, uid) {
+  if (!env.DENTHONG) return;
+  const m = (await env.DENTHONG.get('members', 'json')) || {};
+  const cur = m[uid];
+  if (cur && (cur.groups || []).includes(gid)) return;
+  let name = cur && cur.name;
+  if (!name) {
+    const r = await fetch(`https://api.line.me/v2/bot/group/${gid}/member/${uid}`, {
+      headers: { Authorization: `Bearer ${String(env.LINE_TOKEN).trim()}` },
+    });
+    if (!r.ok) { console.log('member profile', r.status); return; }
+    name = (await r.json()).displayName || '';
+  }
+  m[uid] = { name, groups: [...new Set([...((cur && cur.groups) || []), gid])] };
+  await env.DENTHONG.put('members', JSON.stringify(m));
+  console.log('member saved', name);
+}
+
 async function handleCommand(text, env, request, gid) {
   const [cmd, ...rest] = text.trim().split(/\s+/);
   const arg = rest.join(' ').trim();
@@ -244,6 +263,7 @@ export async function onRequestPost(context) {
         if (ev.type !== 'message') continue;
         // กลุ่มที่น้องอยู่แล้ว: บันทึกเงียบ ๆ เมื่อมีคนพิมพ์ในกลุ่ม (ไม่ตอบ)
         if (gid) await setGroup(env, gid, true, true).catch(() => {});
+        if (gid && ev.source?.userId) await rememberMember(env, gid, ev.source.userId).catch(() => {});
         if (ev.message?.type !== 'text') continue;
         const text = (ev.message.text || '').trim();
         if (!text.startsWith('/')) continue; // แชทปกติ: ไม่ตอบ
