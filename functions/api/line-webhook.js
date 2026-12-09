@@ -7,7 +7,7 @@
 // ต้องตั้งค่าใน Cloudflare Pages > Settings:
 //   LINE_TOKEN           (Secret)  Channel access token
 //   LINE_CHANNEL_SECRET  (Secret)  Channel secret (ใช้ยืนยันว่าข้อความมาจาก LINE จริง)
-//   LINE_GROUP_ID        (Text)    รับคำสั่งจากกลุ่มนี้เท่านั้น
+//   LINE_GROUP_ID        (Text)    กลุ่มหลัก (กลุ่มอื่นที่เชิญน้องเข้าไปจะเพิ่มเองอัตโนมัติ)
 //   KV binding ชื่อ DENTHONG       ที่เก็บการตั้งค่า
 
 const SITE = 'https://plan-mkt.pages.dev/';
@@ -35,7 +35,9 @@ const HELP = [
   '/ยกเลิกปิดเวลา  แจ้งได้ตลอดเวลา',
   '/สรุปงาน  สรุปจำนวนงานแต่ละสถานะ',
   '/งานของ ชื่อ  งานที่ยังไม่เสร็จของคนนั้น',
+  '/กลุ่มที่แจ้ง  ดูว่าแจ้งกี่กลุ่ม',
   '/ไอดีกลุ่ม  ดู Group ID ของกลุ่มนี้',
+  '/หยุดแจ้งกลุ่มนี้ · /แจ้งกลุ่มนี้  เปิด/ปิดเฉพาะกลุ่มนี้',
   '/ช่วยเหลือ  แสดงคำสั่งทั้งหมด',
 ].join('\n');
 
@@ -65,12 +67,49 @@ async function readTasks(request) {
   return ((await r.json()) || {}).rows || [];
 }
 
-async function handleCommand(text, env, request) {
+// รายชื่อกลุ่มที่แจ้งเตือน (groups) และกลุ่มที่สั่งหยุดแจ้ง (muted) เก็บใน KV
+async function setGroup(env, gid, on, auto = false) {
+  if (!env.DENTHONG) throw new Error('no-kv');
+  const groups = (await env.DENTHONG.get('groups', 'json')) || [];
+  const muted = (await env.DENTHONG.get('muted', 'json')) || [];
+  if (auto && (groups.includes(gid) || muted.includes(gid))) return; // มีอยู่แล้ว / สั่งหยุดไว้
+  const g = groups.filter((x) => x !== gid);
+  const m = muted.filter((x) => x !== gid);
+  if (on) g.push(gid);
+  else if (!auto) m.push(gid);
+  await env.DENTHONG.put('groups', JSON.stringify(g));
+  await env.DENTHONG.put('muted', JSON.stringify(m));
+}
+
+async function handleCommand(text, env, request, gid) {
   const [cmd, ...rest] = text.trim().split(/\s+/);
   const arg = rest.join(' ').trim();
   let s = await loadSettings(env);
 
   switch (cmd) {
+    case '/ไอดีกลุ่ม':
+    case '/groupid':
+      return 'Group ID: ' + (gid || 'ไม่ใช่แชทกลุ่ม');
+
+    case '/แจ้งกลุ่มนี้':
+      if (!gid) return 'ใช้คำสั่งนี้ในกลุ่มไลน์เท่านั้นครับ';
+      await setGroup(env, gid, true);
+      return '✅ กลุ่มนี้จะได้รับแจ้งเตือนครับผม';
+
+    case '/หยุดแจ้งกลุ่มนี้':
+      if (!gid) return 'ใช้คำสั่งนี้ในกลุ่มไลน์เท่านั้นครับ';
+      await setGroup(env, gid, false);
+      return '⛔ หยุดแจ้งเตือนในกลุ่มนี้แล้วครับผม (กลุ่มอื่นยังได้ตามปกติ)\nพิมพ์ /แจ้งกลุ่มนี้ เพื่อเปิดอีกครั้ง';
+
+    case '/กลุ่มที่แจ้ง': {
+      const muted = (env.DENTHONG && (await env.DENTHONG.get('muted', 'json'))) || [];
+      const g = new Set([
+        ...String(env.LINE_GROUP_ID || '').split(/[\s,]+/).filter(Boolean),
+        ...((env.DENTHONG && (await env.DENTHONG.get('groups', 'json'))) || []),
+      ].filter((x) => !muted.includes(x)));
+      return `📣 ตอนนี้แจ้งเตือน ${g.size} กลุ่ม\nกลุ่มนี้: ${g.has(gid) ? '✅ ได้รับแจ้งเตือน' : '⛔ ไม่ได้รับแจ้งเตือน'}`;
+    }
+
     case '/ช่วยเหลือ':
     case '/help':
       return HELP;
@@ -187,15 +226,30 @@ export async function onRequestPost(context) {
   context.waitUntil(
     (async () => {
       for (const ev of data.events || []) {
-        if (ev.type !== 'message' || ev.message?.type !== 'text') continue;
+        const gid = ev.source?.groupId;
+        // ถูกเชิญเข้ากลุ่มใหม่: บันทึกกลุ่ม แล้วทักสั้น ๆ ครั้งเดียว
+        if (ev.type === 'join' && gid) {
+          try {
+            await setGroup(env, gid, true);
+            await reply(env, ev.replyToken, '📣 น้องเด่นทองจะแจ้งเตือนส่งงาน/แก้งานในกลุ่มนี้ด้วยครับผม\nพิมพ์ /ช่วยเหลือ เพื่อดูคำสั่ง');
+          } catch (e) {
+            console.log('join failed', e);
+          }
+          continue;
+        }
+        if (ev.type === 'leave' && gid) {
+          await setGroup(env, gid, false).catch(() => {});
+          continue;
+        }
+        if (ev.type !== 'message') continue;
+        // กลุ่มที่น้องอยู่แล้ว: บันทึกเงียบ ๆ เมื่อมีคนพิมพ์ในกลุ่ม (ไม่ตอบ)
+        if (gid) await setGroup(env, gid, true, true).catch(() => {});
+        if (ev.message?.type !== 'text') continue;
         const text = (ev.message.text || '').trim();
         if (!text.startsWith('/')) continue; // แชทปกติ: ไม่ตอบ
-        if (env.LINE_GROUP_ID && ev.source?.groupId !== env.LINE_GROUP_ID) continue;
         let answer;
         try {
-          // ใช้หา Group ID ตอนตั้งค่าครั้งแรก
-          if (text === '/ไอดีกลุ่ม' || text === '/groupid') answer = 'Group ID: ' + (ev.source?.groupId || 'ไม่ใช่แชทกลุ่ม');
-          else answer = await handleCommand(text, env, request);
+          answer = await handleCommand(text, env, request, gid);
         } catch (e) {
           answer = e.message === 'no-kv'
             ? 'ยังบันทึกการตั้งค่าไม่ได้ครับ (ยังไม่ได้ผูก KV ชื่อ DENTHONG ใน Cloudflare)'
