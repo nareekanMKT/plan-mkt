@@ -1,0 +1,215 @@
+// functions/api/_middleware.js
+// เด่นทองแจ้งเตือน: ส่งข้อความเข้าไลน์กลุ่มเมื่อมีการบันทึกงานในเว็บ (ค่าเริ่มต้น: เฉพาะตอนส่งลิงก์งาน)
+//
+// ต้องตั้งค่าใน Cloudflare Pages > Settings > Variables and Secrets:
+//   LINE_TOKEN     (Secret)  Channel access token ของบอท Denthong
+//   LINE_GROUP_ID  (Text)    Group ID ของไลน์กลุ่ม
+// และผูก KV namespace ชื่อ DENTHONG (ใช้เก็บการตั้งค่าจากคำสั่งในไลน์กลุ่ม
+// ถ้าไม่ผูก จะแจ้งทุกเรื่องตลอดเวลา)
+//
+// ไฟล์นี้ทำงานก่อนและหลังไฟล์ API เดิมของเว็บ โดยไม่ต้องแก้ไฟล์เดิมเลย
+// ถ้าส่ง LINE ไม่สำเร็จ การบันทึกในเว็บยังทำงานตามปกติ
+
+const HEAD = 'เด่นทองแจ้งเตือน📣📣 : ';
+const SITE = 'https://plan-mkt.pages.dev/';
+
+const STATUS_EMOJI = {
+  'For Review': '🔴',
+  'Editing': '🟡',
+  'Approved': '🟢',
+  'In Queue': '⚪',
+  'Posted': '🟢',
+};
+const st = (s) => (s ? `${STATUS_EMOJI[s] || '⚪'} ${s}` : '-');
+
+// เวลาไทย เช่น 15/12/69 และ 09:30
+function thaiNow() {
+  const d = new Date(Date.now() + 7 * 3600 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  return {
+    date: `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${String(d.getUTCFullYear() + 543).slice(-2)}`,
+    time: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`,
+  };
+}
+
+// 2026-12-15 -> 15/12/69
+function thaiDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return iso || '-';
+  return `${+m[3]}/${+m[2]}/${String(+m[1] + 543).slice(-2)}`;
+}
+
+async function pushLine(env, texts) {
+  if (!env.LINE_TOKEN || !env.LINE_GROUP_ID || !texts.length) return;
+  // รวมหลายแจ้งเตือนเป็นข้อความเดียว เพื่อประหยัดโควตา
+  const text = texts.join('\n\n━━━━━━━━━━\n\n').slice(0, 4900);
+  await fetch('https://api.line.me/v2/bot/message/push', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.LINE_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to: env.LINE_GROUP_ID, messages: [{ type: 'text', text }] }),
+  });
+}
+
+// ---------- การตั้งค่า (เปลี่ยนด้วยคำสั่งในไลน์กลุ่ม เก็บใน Cloudflare KV ที่ผูกชื่อ DENTHONG) ----------
+const ALL_CATS = ['send', 'status', 'shoot', 'new', 'post', 'edit'];
+async function loadSettings(env) {
+  // ค่าเริ่มต้น: แจ้งเฉพาะตอนส่งงาน (ใส่ลิงก์งาน) เปิดเรื่องอื่นได้ด้วย KV settings.cats
+  const def = { on: true, cats: ['send'], quiet: null };
+  if (!env.DENTHONG) return def;
+  try {
+    return { ...def, ...((await env.DENTHONG.get('settings', 'json')) || {}) };
+  } catch {
+    return def;
+  }
+}
+// quiet = "22:00-08:00" ตามเวลาไทย
+function inQuietTime(settings) {
+  const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(settings.quiet || '');
+  if (!m) return false;
+  const d = new Date(Date.now() + 7 * 3600 * 1000);
+  const now = d.getUTCHours() * 60 + d.getUTCMinutes();
+  const a = +m[1] * 60 + +m[2];
+  const b = +m[3] * 60 + +m[4];
+  return a <= b ? now >= a && now < b : now >= a || now < b;
+}
+
+// อ่านข้อมูลปัจจุบันของเว็บ (ใช้เทียบว่าอะไรเปลี่ยน)
+async function readJson(request, path) {
+  try {
+    const r = await fetch(new URL(path, request.url), {
+      headers: {
+        'cache-control': 'no-store',
+        'x-denthong': 'skip',
+        // ส่งรหัสผ่านเว็บต่อ (ถ้าตั้ง APP_PASSWORD ไว้)
+        ...(request.headers.get('Authorization') ? { Authorization: request.headers.get('Authorization') } : {}),
+      },
+    });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------- งานในตาราง (หน้า /api/tasks) ----------
+function taskMessages(body, before, after) {
+  const out = [];
+  const f = body.f || {};
+  const rowsBefore = (before && before.rows) || [];
+  const rowsAfter = (after && after.rows) || [];
+
+  if (body.op === 'add') {
+    if (f.l && /^https?:\/\//i.test(f.l)) {
+      out.push({ cat: 'send', text: `รบกวนตรวจงานให้ด้วยค่ะ\n${String(f.t || '').replace(/\s+/g, ' ').trim()}\n${f.l}` });
+    }
+    const r = rowsAfter.find((x) => x.t === f.t) || f;
+    out.push({ cat: 'new', text:
+      `${HEAD}เพิ่มงานใหม่ครับผม\n` +
+        `${r.n ? 'No. ' + r.n + ' ' : ''}${f.t}\n` +
+        `Editor: ${f.e || '-'}\nสถานะ: ${st(f.s)}` });
+    return out;
+  }
+
+  if (body.op !== 'update') return out;
+  const old = rowsBefore.find((x) => String(x.row) === String(body.row)) || {};
+  const cur = { ...old, ...f };
+  const title = `No. ${cur.n || body.n || '-'} ${cur.t || ''}`.trim();
+  const editor = cur.e || '-';
+
+  // ส่งงาน = มีการใส่ลิงก์งานที่เสร็จแล้ว
+  if (f.l && f.l !== old.l && /^https?:\/\//i.test(f.l)) {
+    // รูปแบบเดียวกับปุ่ม "ส่ง LINE" ในหน้า Task Status
+    out.push({ cat: 'send', text:
+      `รบกวนตรวจงานให้ด้วยค่ะ\n${String(cur.t || '').replace(/\s+/g, ' ').trim()}\n${f.l}` });
+  } else if (f.s && f.s !== old.s) {
+    out.push({ cat: 'status', text:
+      `${HEAD}อัปเดตสถานะงานครับผม\n` +
+        `${title}\nEditor: ${editor}\n` +
+        `สถานะ: ${st(f.s)}${old.s ? '  (เดิม ' + st(old.s) + ')' : ''}` });
+  } else if (f.p && f.p !== old.p) {
+    out.push({ cat: 'post', text: `${HEAD}อัปเดตการโพสต์ครับผม\n${title}\nโพสต์: ${st(f.p)}` });
+  } else if (Object.keys(f).length) {
+    out.push({ cat: 'edit', text: `${HEAD}แก้ไขงานครับผม\n${title}\nEditor: ${editor}\nสถานะ: ${st(cur.s)}` });
+  }
+  return out;
+}
+
+// ---------- วันถ่าย (หน้า /api/state) ----------
+function shootMessages(before, after) {
+  const out = [];
+  const now = thaiNow();
+  // อ่านข้อมูลเดิมไม่ได้: แจ้งสั้น ๆ ครั้งเดียว แทนการแจ้งทุกวันถ่าย
+  if (!before || !before.S) {
+    return [{ cat: 'shoot', text: `${HEAD}มีการอัปเดตแพลนงานครับผม\n${SITE}\nบันทึกเมื่อ ${now.date} เวลา ${now.time} น.` }];
+  }
+  const oldS = (before && before.S) || [];
+  const newS = (after && after.S) || [];
+  const byCode = Object.fromEntries(oldS.map((s) => [s.c, s]));
+
+  for (const s of newS) {
+    const o = byCode[s.c];
+    if (o && o.d === s.d && o.br === s.br && o.who === s.who) continue;
+    const verb = o ? 'แก้ไขวันถ่ายเป็นวันที่' : 'ลงบันทึกวันถ่ายในวันที่';
+    out.push({ cat: 'shoot', text:
+      `${HEAD}${verb} ${thaiDate(s.d)}\n` +
+        `สาขา: ${s.br || '-'}${s.bc ? ' (' + s.bc + ')' : ''}\n` +
+        (s.who ? `ถ่าย: ${s.who}\n` : '') +
+        `บันทึกเมื่อ ${now.date} เวลา ${now.time} น.` });
+  }
+  const newCodes = new Set(newS.map((s) => s.c));
+  for (const o of oldS) {
+    if (!newCodes.has(o.c)) {
+      out.push({ cat: 'shoot', text: `${HEAD}ยกเลิกวันถ่ายวันที่ ${thaiDate(o.d)}\nสาขา: ${o.br || '-'}` });
+    }
+  }
+  return out;
+}
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const url = new URL(request.url);
+  // หน้าเว็บถามว่าบอทพร้อมส่งอัตโนมัติไหม (ไม่บอกค่า token)
+  if (url.pathname === '/api/line-status') {
+    return new Response(JSON.stringify({ auto: !!(env.LINE_TOKEN && env.LINE_GROUP_ID) }), {
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+    });
+  }
+  const isSave = request.method === 'POST' || request.method === 'PUT';
+
+  // คำขออ่านข้อมูลธรรมดา หรือคำขอจากไฟล์นี้เอง: ปล่อยผ่าน
+  if (!isSave || request.headers.get('x-denthong') === 'skip') return context.next();
+
+  let kind = null;
+  if (url.pathname === '/api/tasks') kind = 'tasks';
+  if (url.pathname === '/api/state') kind = 'state';
+  if (!kind) return context.next();
+
+  let body = null;
+  try {
+    body = await request.clone().json();
+  } catch {}
+  const before = await readJson(request, '/api/' + kind);
+
+  const response = await context.next();
+  if (!response.ok) return response;
+
+  context.waitUntil(
+    (async () => {
+      try {
+        let texts = [];
+        if (kind === 'tasks' && body) {
+          const after = body.op === 'add' ? await readJson(request, '/api/tasks') : null;
+          texts = taskMessages(body, before, after);
+        } else if (kind === 'state' && body) {
+          texts = shootMessages(before, body);
+        }
+        const settings = await loadSettings(env);
+        if (!settings.on || inQuietTime(settings)) return;
+        texts = texts.filter((m) => settings.cats.includes(m.cat)).map((m) => m.text);
+        await pushLine(env, texts);
+      } catch (e) {
+        console.log('LINE alert failed', e);
+      }
+    })()
+  );
+  return response;
+}
