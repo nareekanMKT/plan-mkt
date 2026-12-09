@@ -54,17 +54,48 @@ async function allGroups(env) {
   return [...new Set(ids)].filter((g) => !muted.includes(g));
 }
 
+// คนที่จะแท็กจริง (@ten): บอทจำรหัสคนในกลุ่มไว้ใน KV 'members' ตอนเขาพิมพ์ในกลุ่ม
+// members = { userId: { name, groups: [groupId] } } · หา displayName ที่มีคำว่า ten / เท็น
+const TAG_RE = /ten|เท็น/i;
+async function findTag(env) {
+  if (!env.DENTHONG) return null;
+  try {
+    const m = (await env.DENTHONG.get('members', 'json')) || {};
+    const hit = Object.entries(m).find(([, v]) => TAG_RE.test(v.name || ''));
+    return hit ? { id: hit[0], name: hit[1].name, groups: hit[1].groups || [] } : null;
+  } catch {
+    return null;
+  }
+}
+
+function lineMessage(text, tag, to) {
+  if (!tag || !tag.groups.includes(to) || !text.includes('@ten')) return { type: 'text', text };
+  // textV2: {ten} = แท็กจริง · ปีกกาอื่นต้องเขียนซ้ำสองตัว
+  const t = text.replace(/[{}]/g, (c) => c + c).replace(/@ten/g, '{ten}');
+  return { type: 'textV2', text: t,
+    substitution: { ten: { type: 'mention', mentionee: { type: 'user', userId: tag.id } } } };
+}
+
 async function pushLine(env, texts) {
   if (!env.LINE_TOKEN || !texts.length) return;
   // รวมหลายแจ้งเตือนเป็นข้อความเดียว เพื่อประหยัดโควตา
   const text = texts.join('\n\n━━━━━━━━━━\n\n').slice(0, 4900);
+  const tag = await findTag(env);
   for (const to of await allGroups(env)) {
-    const r = await fetch('https://api.line.me/v2/bot/message/push', {
+    const send = (msg) => fetch('https://api.line.me/v2/bot/message/push', {
       method: 'POST',
       headers: { Authorization: `Bearer ${String(env.LINE_TOKEN).trim()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ to, messages: [{ type: 'text', text }] }),
+      body: JSON.stringify({ to, messages: [msg] }),
     });
-    console.log('LINE push', to.slice(0, 6), r.status, r.ok ? '' : await r.text());
+    let msg = lineMessage(text, tag, to);
+    let r = await send(msg);
+    // ถ้าแท็กไม่ผ่าน ส่งเป็นข้อความธรรมดาแทน
+    if (!r.ok && msg.type === 'textV2') {
+      console.log('LINE mention failed', r.status, await r.text());
+      msg = { type: 'text', text };
+      r = await send(msg);
+    }
+    console.log('LINE push', to.slice(0, 6), msg.type, r.status, r.ok ? '' : await r.text());
   }
 }
 
@@ -193,7 +224,8 @@ export async function onRequest(context) {
   // หน้าเว็บถามว่าบอทพร้อมส่งอัตโนมัติไหม (ไม่บอกค่า token)
   if (url.pathname === '/api/line-status') {
     const auto = !!env.LINE_TOKEN && (await allGroups(env)).length > 0;
-    return new Response(JSON.stringify({ auto }), {
+    const t = await findTag(env);
+    return new Response(JSON.stringify({ auto, tag: t ? t.name : null }), {
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     });
   }
