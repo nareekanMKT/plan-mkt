@@ -3,7 +3,8 @@
 //
 // ต้องตั้งค่าใน Cloudflare Pages > Settings > Variables and Secrets:
 //   LINE_TOKEN     (Secret)  Channel access token ของบอท Denthong
-//   LINE_GROUP_ID  (Text)    Group ID ของไลน์กลุ่ม
+//   LINE_GROUP_ID  (Text)    Group ID ของไลน์กลุ่ม (หลายกลุ่มคั่นด้วย , ได้)
+// กลุ่มอื่นที่เชิญน้องเข้าไป จะถูกเพิ่มเองอัตโนมัติ (ต้องผูก KV)
 // และผูก KV namespace ชื่อ DENTHONG (ใช้เก็บการตั้งค่าจากคำสั่งในไลน์กลุ่ม
 // ถ้าไม่ผูก จะแจ้งทุกเรื่องตลอดเวลา)
 //
@@ -39,15 +40,31 @@ function thaiDate(iso) {
   return `${+m[3]}/${+m[2]}/${String(+m[1] + 543).slice(-2)}`;
 }
 
+// ทุกกลุ่มที่จะแจ้ง = กลุ่มใน LINE_GROUP_ID (ใส่หลายกลุ่มคั่นด้วย , ได้)
+// + กลุ่มที่น้องถูกเชิญเข้าไป (บันทึกอัตโนมัติใน KV ชื่อ groups)
+async function allGroups(env) {
+  const ids = String(env.LINE_GROUP_ID || '').split(/[\s,]+/).filter(Boolean);
+  let muted = [];
+  if (env.DENTHONG) {
+    try {
+      ids.push(...((await env.DENTHONG.get('groups', 'json')) || []));
+      muted = (await env.DENTHONG.get('muted', 'json')) || [];
+    } catch {}
+  }
+  return [...new Set(ids)].filter((g) => !muted.includes(g));
+}
+
 async function pushLine(env, texts) {
-  if (!env.LINE_TOKEN || !env.LINE_GROUP_ID || !texts.length) return;
+  if (!env.LINE_TOKEN || !texts.length) return;
   // รวมหลายแจ้งเตือนเป็นข้อความเดียว เพื่อประหยัดโควตา
   const text = texts.join('\n\n━━━━━━━━━━\n\n').slice(0, 4900);
-  await fetch('https://api.line.me/v2/bot/message/push', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.LINE_TOKEN}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to: env.LINE_GROUP_ID, messages: [{ type: 'text', text }] }),
-  });
+  for (const to of await allGroups(env)) {
+    await fetch('https://api.line.me/v2/bot/message/push', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.LINE_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, messages: [{ type: 'text', text }] }),
+    });
+  }
 }
 
 // ---------- การตั้งค่า (เปลี่ยนด้วยคำสั่งในไลน์กลุ่ม เก็บใน Cloudflare KV ที่ผูกชื่อ DENTHONG) ----------
@@ -174,7 +191,8 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   // หน้าเว็บถามว่าบอทพร้อมส่งอัตโนมัติไหม (ไม่บอกค่า token)
   if (url.pathname === '/api/line-status') {
-    return new Response(JSON.stringify({ auto: !!(env.LINE_TOKEN && env.LINE_GROUP_ID) }), {
+    const auto = !!env.LINE_TOKEN && (await allGroups(env)).length > 0;
+    return new Response(JSON.stringify({ auto }), {
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     });
   }
