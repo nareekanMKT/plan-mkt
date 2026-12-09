@@ -1,5 +1,5 @@
 // functions/api/_middleware.js
-// เด่นทองแจ้งเตือน: ส่งข้อความเข้าไลน์กลุ่มเมื่อมีการบันทึกงานในเว็บ (ค่าเริ่มต้น: เฉพาะตอนส่งลิงก์งาน)
+// เด่นทองแจ้งเตือน: ส่งข้อความเข้าไลน์กลุ่มทุกครั้งที่มีการบันทึกงานหรือวันถ่ายในเว็บ
 //
 // ต้องตั้งค่าใน Cloudflare Pages > Settings > Variables and Secrets:
 //   LINE_TOKEN     (Secret)  Channel access token ของบอท Denthong
@@ -51,10 +51,16 @@ async function pushLine(env, texts) {
 }
 
 // ---------- การตั้งค่า (เปลี่ยนด้วยคำสั่งในไลน์กลุ่ม เก็บใน Cloudflare KV ที่ผูกชื่อ DENTHONG) ----------
-const ALL_CATS = ['send', 'status', 'shoot', 'new', 'post', 'edit'];
+const DEFAULT_CATS = ['send'];
+
+// เอาลิงก์เดียว (ลิงก์ Google Drive ก่อน ถ้าไม่มีใช้ลิงก์แรก)
+function oneLink(text) {
+  const urls = String(text || '').match(/https?:\/\/[^\s,]+/g) || [];
+  return urls.find((u) => u.includes('drive.google.com')) || urls[0] || String(text || '').trim();
+}
 async function loadSettings(env) {
-  // ค่าเริ่มต้น: แจ้งเฉพาะตอนส่งงาน (ใส่ลิงก์งาน) เปิดเรื่องอื่นได้ด้วย KV settings.cats
-  const def = { on: true, cats: ['send'], quiet: null };
+  // ค่าเริ่มต้น: แจ้งเฉพาะส่งงาน/แก้งาน (เปิดเรื่องอื่นได้ด้วย /แจ้งเฉพาะ หรือ /แจ้งทั้งหมด)
+  const def = { on: true, cats: DEFAULT_CATS, quiet: null };
   if (!env.DENTHONG) return def;
   try {
     return { ...def, ...((await env.DENTHONG.get('settings', 'json')) || {}) };
@@ -98,9 +104,6 @@ function taskMessages(body, before, after) {
   const rowsAfter = (after && after.rows) || [];
 
   if (body.op === 'add') {
-    if (f.l && /^https?:\/\//i.test(f.l)) {
-      out.push({ cat: 'send', text: `รบกวนตรวจงานให้ด้วยค่ะ\n${String(f.t || '').replace(/\s+/g, ' ').trim()}\n${f.l}` });
-    }
     const r = rowsAfter.find((x) => x.t === f.t) || f;
     out.push({ cat: 'new', text:
       `${HEAD}เพิ่มงานใหม่ครับผม\n` +
@@ -116,10 +119,12 @@ function taskMessages(body, before, after) {
   const editor = cur.e || '-';
 
   // ส่งงาน = มีการใส่ลิงก์งานที่เสร็จแล้ว
-  if (f.l && f.l !== old.l && /^https?:\/\//i.test(f.l)) {
-    // รูปแบบเดียวกับปุ่ม "ส่ง LINE" ในหน้า Task Status
+  // ส่งงานครั้งแรก = ใส่ลิงก์ใหม่ · แก้งาน = เปลี่ยนลิงก์ที่มีอยู่แล้ว
+  if (f.l && f.l !== old.l) {
+    const verb = old.l ? 'แก้งาน' : 'ส่งงาน';
     out.push({ cat: 'send', text:
-      `รบกวนตรวจงานให้ด้วยค่ะ\n${String(cur.t || '').replace(/\s+/g, ' ').trim()}\n${f.l}` });
+      `${HEAD}${verb}โดยน้อง ${editor} ครับผม\n` +
+        `${title}\nสถานะ: ${st(cur.s)}\n${oneLink(f.l)}` });
   } else if (f.s && f.s !== old.s) {
     out.push({ cat: 'status', text:
       `${HEAD}อัปเดตสถานะงานครับผม\n` +
