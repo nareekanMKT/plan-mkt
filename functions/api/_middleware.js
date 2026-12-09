@@ -61,7 +61,7 @@ async function pushLine(env, texts) {
   for (const to of await allGroups(env)) {
     await fetch('https://api.line.me/v2/bot/message/push', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${env.LINE_TOKEN}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${String(env.LINE_TOKEN).trim()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ to, messages: [{ type: 'text', text }] }),
     });
   }
