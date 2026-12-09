@@ -823,3 +823,7 @@ if(ih>ph-2*m){var sl=Math.floor(cv.width*(ph-2*m)/iw);for(var yy=0;yy<cv.height;
 doc.save('รายงานแพลนถ่าย '+mt+'.pdf')}).catch(function(){alert('ทำ PDF ไม่สำเร็จ ลองใหม่อีกครั้ง')}).then(function(){host.remove();b.disabled=false;b.textContent=o})}
 var oC=drawCal;drawCal=function(){oC();var s=$('shs');if(!s)return;var b=document.createElement('button');b.className='btn sm cpb';b.type='button';b.textContent='PDF รายงาน';b.onclick=function(){mkPdf(b)};var hd=s.firstChild;var cp=hd.querySelector('.cpb');var wr=document.createElement('span');wr.style.cssText='display:flex;gap:6px';if(cp)wr.appendChild(cp);wr.appendChild(b);hd.appendChild(wr)};
 drawCal()})();</script>
+<script>(function(){var AUTO=false,skip=false;fetch('/api/line-status',{cache:'no-store'}).then(function(r){return r.ok?r.json():{}}).then(function(j){AUTO=!!(j&&j.auto)}).catch(function(){});
+var oA=window.lineAsk;window.lineAsk=function(t,l){if(skip){tkSay('บันทึกแล้ว และส่งเข้า LINE กลุ่มอัตโนมัติ');return}return oA(t,l)};
+var oP=tkPatch;tkPatch=function(r,f){skip=AUTO;try{oP(r,f)}finally{skip=false}};
+var oS=tkSend;tkSend=function(b,ok){var pv=skip;if(b&&b.op==='add')skip=AUTO;try{return oS(b,ok)}finally{skip=pv}}})();</script>
