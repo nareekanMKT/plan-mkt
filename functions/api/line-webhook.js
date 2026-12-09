@@ -210,7 +210,7 @@ async function validSignature(secret, body, signature) {
 async function reply(env, replyToken, text) {
   await fetch('https://api.line.me/v2/bot/message/reply', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${env.LINE_TOKEN}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${String(env.LINE_TOKEN).trim()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ replyToken, messages: [{ type: 'text', text: text.slice(0, 4900) }] }),
   });
 }
@@ -218,7 +218,7 @@ async function reply(env, replyToken, text) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   const body = await request.text();
-  if (!(await validSignature(env.LINE_CHANNEL_SECRET, body, request.headers.get('x-line-signature')))) {
+  if (!(await validSignature(String(env.LINE_CHANNEL_SECRET || '').trim(), body, request.headers.get('x-line-signature')))) {
     return new Response('bad signature', { status: 401 });
   }
   const data = JSON.parse(body || '{}');
