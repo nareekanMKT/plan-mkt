@@ -449,6 +449,7 @@ Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b
 Array.prototype.forEach.call(document.querySelectorAll('.subp'),function(el){dd(el,[['ideas','คิดคอนเทนต์'],['summary','สรุปคอนเทนต์']],function(){return el.parentNode.id.slice(2)},function(v){location.hash=v;window.scrollTo(0,0)})});
 window.addEventListener('hashchange',show);show();
 var TK=[],tkF={s:'all',p:'all',q:''},TK_ST=['For Review','Editing','Approved','In Queue'],TK_PS=['Posted','In Queue'];
+var TK_TH={'For Review':'รอตรวจ','Editing':'กำลังตัด','Approved':'ผ่านแล้ว','In Queue':'อยู่ในคิว'};function tkLab(v){return TK_TH[v]||v}function tkStOpts(l,cur){return opts(l.map(function(v){return [v,tkLab(v)]}),cur,1)}
 var TK_COL={'For Review':['#d93025','#fff'],'Editing':['#fff04d','#1a3b54'],'Approved':['#2f6b4f','#fff'],'In Queue':['#e8eaed','#1a3b54'],'Posted':['#2f6b4f','#fff']};
 function tkSay(m,bad){var x=$('tk-sv');x.textContent=m;x.style.color=bad?'var(--bad)':'var(--mute)'}
 function tkUrl(u){return /^https?:[/][/]/i.test(u||'')}
@@ -463,10 +464,10 @@ if(j.error){tkSay('บันทึกไม่สำเร็จ: '+j.error,true
 tkSay('บันทึกลงชีตแล้ว '+tkTime());ok(j)}).catch(function(){tkSay('บันทึกไม่สำเร็จ',true);loadTasks(true)})}
 function tkPatch(r,f){tkSend({op:'update',row:r.row,n:r.n,f:f},function(){for(var k in f)r[k]=f[k];drawTask()})}
 function tkPill(el,v){var c=TK_COL[v]||['#e8eaed','#1a3b54'];el.style.background=c[0];el.style.color=c[1]}
-function tkSel(r,key,list){var s=document.createElement('select');s.style.cssText='border:0;border-radius:999px;padding:5px 10px;font-weight:500;font:inherit;font-weight:500;width:auto';var cur=r[key];var l=list.slice();if(cur&&l.indexOf(cur)<0)l.push(cur);s.innerHTML=opts(l,cur);tkPill(s,cur);s.onchange=function(){tkPill(s,s.value);tkPatch(r,(function(){var o={};o[key]=s.value;return o})())};return s}
+function tkSel(r,key,list){var s=document.createElement('select');s.style.cssText='border:0;border-radius:999px;padding:5px 10px;font-weight:500;font:inherit;font-weight:500;width:auto';var cur=r[key];var l=list.slice();if(cur&&l.indexOf(cur)<0)l.push(cur);s.innerHTML=key==='s'?tkStOpts(l,cur):opts(l,cur);tkPill(s,cur);s.onchange=function(){tkPill(s,s.value);tkPatch(r,(function(){var o={};o[key]=s.value;return o})())};return s}
 function drawTask(){var cnt={};TK.forEach(function(r){cnt[r.s]=(cnt[r.s]||0)+1});var post=TK.filter(function(r){return r.p==='Posted'}).length;
-var tl=$('tk-t');tl.innerHTML='';[['Approved',cnt['Approved']||0],['Editing',cnt['Editing']||0],['For Review',cnt['For Review']||0],['In Queue',cnt['In Queue']||0],['Posted',post]].forEach(function(x){var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="bar" style="background:'+(TK_COL[x[0]]||['#ccc'])[0]+'"></div><div class="n">'+x[1]+'</div><div class="l">'+x[0]+'</div>';tl.appendChild(d)});
-dd($('tk-fs'),[['all','งานทุกสถานะ']].concat(TK_ST.map(function(s){return [s,s]})),function(){return tkF.s},function(v){tkF.s=v;drawTask()});
+var tl=$('tk-t');tl.innerHTML='';[['Approved',cnt['Approved']||0],['Editing',cnt['Editing']||0],['For Review',cnt['For Review']||0],['In Queue',cnt['In Queue']||0],['Posted',post]].forEach(function(x){var d=document.createElement('div');d.className='tile';d.innerHTML='<div class="bar" style="background:'+(TK_COL[x[0]]||['#ccc'])[0]+'"></div><div class="n">'+x[1]+'</div><div class="l">'+tkLab(x[0])+'</div>';tl.appendChild(d)});
+dd($('tk-fs'),[['all','งานทุกสถานะ']].concat(TK_ST.map(function(s){return [s,tkLab(s)]})),function(){return tkF.s},function(v){tkF.s=v;drawTask()});
 dd($('tk-fp'),[['all','โพสต์ทั้งหมด']].concat(TK_PS.map(function(s){return [s,s]})),function(){return tkF.p},function(v){tkF.p=v;drawTask()});
 var q=tkF.q.toLowerCase();var rows=TK.filter(function(r){return (tkF.s==='all'||r.s===tkF.s)&&(tkF.p==='all'||r.p===tkF.p)&&(!q||(r.t+' '+r.n+' '+r.c+' '+r.e).toLowerCase().indexOf(q)>=0)});
 rows.sort(function(a,b){return (+a.n||0)-(+b.n||0)||a.row-b.row});
@@ -483,7 +484,7 @@ openDlg('<h3>'+(isNew?'เพิ่มงานใหม่ลงชีต':'แ
 '<div class="w"><label for="k-t">ชื่องาน (Job Description)</label><input id="k-t" value="'+esc(r.t)+'"></div>'+
 '<div><label for="k-c">Cam Op</label><input id="k-c" list="k-cl" value="'+esc(r.c)+'"><datalist id="k-cl">'+uniq('c').map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></div>'+
 '<div><label for="k-e">Editor</label><input id="k-e" list="k-el" value="'+esc(r.e)+'"><datalist id="k-el">'+uniq('e').map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></div>'+
-'<div><label for="k-s">Status</label><select id="k-s">'+opts(TK_ST,r.s)+'</select></div>'+
+'<div><label for="k-s">Status</label><select id="k-s">'+tkStOpts(TK_ST,r.s)+'</select></div>'+
 '<div><label for="k-p">Post Status</label><select id="k-p">'+opts(TK_PS,r.p)+'</select></div>'+
 '<div class="w"><label for="k-l">ลิงก์งานที่เสร็จแล้ว (Drive Link)</label><input id="k-l" type="url" placeholder="https://..." value="'+esc(r.l)+'"></div>'+
 '<div class="w"><label for="k-d">วันที่ส่งงาน (Assign Date)</label><input id="k-d" placeholder="เช่น 08 / 12 / 26" value="'+esc(r.d)+'"></div></div>'+
@@ -510,7 +511,7 @@ function plTask(r){if(!r.tk)return null;for(var i=0;i<TK.length;i++){if(String(T
 function plDate(d){var p=d.split('-');return (+p[2])+' '+MNAME[+p[1]-1].slice(0,3)}
 function plNorm(s){return String(s||'').toLowerCase().replace(/[ .,:;()|/_x×-]+/g,'')}
 function plSel(lab,opts,val,on){var w=document.createElement('label');w.style.cssText='display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)';w.appendChild(document.createTextNode(lab));var s=document.createElement('select');s.setAttribute('aria-label',lab);s.style.cssText='width:auto;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;color:var(--ink)';opts.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];if(o[0]===val)op.selected=true;s.appendChild(op)});s.onchange=function(){on(s.value)};w.appendChild(s);return w}
-function plStSel(val,list,on,dis){var s=document.createElement('select');s.style.cssText='width:auto;padding:7px 10px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:13px';var c=TK_COL[val];if(c){s.style.background=c[0];s.style.color=c[1]}list.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;if(v===val)o.selected=true;s.appendChild(o)});s.disabled=!!dis;s.onchange=function(){on(s.value)};return s}
+function plStSel(val,list,on,dis){var s=document.createElement('select');s.style.cssText='width:auto;padding:7px 10px;border-radius:999px;border:1px solid var(--line);font-weight:600;font-size:13px';var c=TK_COL[val];if(c){s.style.background=c[0];s.style.color=c[1]}list.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=list===PL_ST?tkLab(v):v;if(v===val)o.selected=true;s.appendChild(o)});s.disabled=!!dis;s.onchange=function(){on(s.value)};return s}
 function plBtn(txt,fn,pri){var b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.textContent=txt;b.onclick=fn;b.style.fontSize='13px';return b}
 function drawPlan(){
  var box=$('pl-b');if(!box)return;
@@ -525,7 +526,7 @@ function drawPlan(){
  var rows=S.P.filter(function(r){return r.d&&r.d.slice(0,7)===key}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
  var linked=0,appr=0,posted=0;rows.forEach(function(r){var t=plTask(r);if(t){linked++;if(t.s==='Approved')appr++;if(t.p==='Posted')posted++}});
  var tl=$('pl-t');tl.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
- tl.innerHTML=[['โพสต์ในเดือนนี้',rows.length],['เชื่อมงานในชีตแล้ว',linked],['งาน Approved',appr],['โพสต์แล้ว',posted]].map(function(a){return '<div style="flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px"><div style="font-size:22px;font-weight:700">'+a[1]+'</div><div style="font-size:12px;color:var(--mute)">'+a[0]+'</div></div>'}).join('');
+ tl.innerHTML=[['โพสต์ในเดือนนี้',rows.length],['เชื่อมงานในชีตแล้ว',linked],['งานผ่านแล้ว',appr],['โพสต์แล้ว',posted]].map(function(a){return '<div style="flex:1 1 120px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px"><div style="font-size:22px;font-weight:700">'+a[1]+'</div><div style="font-size:12px;color:var(--mute)">'+a[0]+'</div></div>'}).join('');
  box.innerHTML='';
  if(!rows.length){box.innerHTML='<p class="lead">เดือนนี้ยังไม่มีโพสต์ในแพลน</p>';return}
  rows.forEach(function(r){
