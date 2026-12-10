@@ -21,7 +21,11 @@ const STATUS_EMOJI = {
   'In Queue': '⚪',
   'Posted': '🟢',
 };
-const st = (s) => (s ? `${STATUS_EMOJI[s] || '⚪'} ${s}` : '-');
+// ชื่อสถานะภาษาไทย (ในชีตยังเก็บเป็นภาษาอังกฤษเหมือนเดิม)
+const TH = { 'For Review': 'รอตรวจ', Editing: 'กำลังตัด', Approved: 'ผ่านแล้ว', 'In Queue': 'อยู่ในคิว' };
+// แจ้งส่งงาน/แก้งานเฉพาะงานที่สถานะเป็น รอตรวจ หรือ ผ่านแล้ว
+const NOTIFY_ST = ['For Review', 'Approved'];
+const st = (s) => (s ? TH[s] || s : '-');
 
 // เวลาไทย เช่น 15/12/69 และ 09:30
 function thaiNow() {
@@ -167,18 +171,18 @@ function taskMessages(body, before, after) {
   const title = `No. ${cur.n || body.n || '-'} ${cur.t || ''}`.trim();
   const editor = cur.e || '-';
 
-  // ส่งงาน = มีการใส่ลิงก์งานที่เสร็จแล้ว
-  // ส่งงานครั้งแรก = ใส่ลิงก์ใหม่ · แก้งาน = เปลี่ยนลิงก์ที่มีอยู่แล้ว
-  if (f.l && f.l !== old.l) {
-    const verb = old.l ? 'แก้งาน' : 'ส่งงาน';
-    out.push({ cat: 'send', text:
-      `เด่นทอง Update คร้าบ @ten\n: ${verb}โดยน้อง ${editor} ครับผม\n\n` +
-        `${cur.t || title}\nสถานะ: ${st(cur.s)}\n${oneLink(f.l)}` });
-  } else if (f.s && f.s !== old.s) {
-    out.push({ cat: 'status', text:
-      `${HEAD}อัปเดตสถานะงานครับผม\n` +
-        `${title}\nEditor: ${editor}\n` +
-        `สถานะ: ${st(f.s)}${old.s ? '  (เดิม ' + st(old.s) + ')' : ''}` });
+  // ส่งงาน = ใส่ลิงก์ใหม่ · แก้งาน = เปลี่ยนลิงก์ที่มีอยู่แล้ว · หรือเปลี่ยนสถานะ
+  // แจ้งเฉพาะเมื่อสถานะเป็น รอตรวจ หรือ ผ่านแล้ว
+  const linkChanged = !!f.l && f.l !== old.l;
+  const stChanged = !!f.s && f.s !== old.s;
+  if (linkChanged || stChanged) {
+    if (NOTIFY_ST.includes(cur.s)) {
+      const verb = linkChanged ? (old.l ? 'แก้งาน' : 'ส่งงาน') : 'อัปเดตสถานะงาน';
+      const link = oneLink(cur.l);
+      out.push({ cat: 'send', text:
+        `เด่นทอง Update คร้าบ @ten\n: ${verb}โดยน้อง ${editor} ครับผม\n\n` +
+          `สถานะ: ${st(cur.s)}ครับ\n${cur.t || title}${link ? '\n' + link : ''}` });
+    }
   } else if (f.p && f.p !== old.p) {
     out.push({ cat: 'post', text: `${HEAD}อัปเดตการโพสต์ครับผม\n${title}\nโพสต์: ${st(f.p)}` });
   } else if (Object.keys(f).length) {
