@@ -308,7 +308,9 @@ rows.filter(function(r){return (sF==='all'||r.f===sF)&&(sT==='all'||r.tr===sT)&&
 tr.innerHTML='<td class="d">'+fw(r.d)+'</td><td>'+esc(r.t)+lkIc(r)+(r.n?'<span class="sub">'+esc(r.n)+'</span>':'')+'</td><td>'+pill(r.f)+'</td><td>'+esc(r.tr)+'</td><td>'+fmt(r.fm)+'</td><td>'+esc(r.ch)+'</td><td class="st'+(r.st==='รอเช็กคิว'?' warn':'')+'">'+esc(r.st)+'</td><td><button class="btn sm">แก้ไข</button></td>';
 tr.querySelector('button').onclick=function(){editPost(r.id)};tb.appendChild(tr)})}
 
-function edMap(){var m={};S.P.forEach(function(r){if(r.d&&r.ed)(m[r.ed]=m[r.ed]||[]).push(r)});return m}
+function edMap(){var m={},sd={},n=new Date(),td=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);S.S.forEach(function(s){sd[s.c]=s.d});
+/* คลิปที่ยังไม่ได้ถ่าย (สถานะยังไม่ถ่าย และวันถ่ายยังไม่ถึง) ยังไม่ลงแพลนตัด */
+S.P.forEach(function(r){if(!r.d||!r.ed)return;if(r.st==='ยังไม่ถ่าย'&&!(sd[r.sh]&&sd[r.sh]<=td))return;(m[r.ed]=m[r.ed]||[]).push(r)});return m}
 function drawShoot(){drawHx();var sg=$('sg');sg.innerHTML='';var lastH=null;
 S.S.slice().filter(function(s){return mm(s,hX)}).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(s){if(mk(s)!==lastH){lastH=mk(s);var hh=document.createElement('div');hh.style.cssText='grid-column:1/-1;font-weight:500;font-size:16px;margin:8px 0 0;padding:8px 2px 0;border-top:1px solid var(--line)';hh.textContent=mn(mk(s));sg.appendChild(hh)}
 var clips=S.P.filter(function(r){return r.sh===s.c}).sort(function(a,b){return (+a.code||0)-(+b.code||0)});
