@@ -316,7 +316,7 @@ S.S.slice().filter(function(s){return mm(s,hX)}).sort(function(a,b){return a.d<b
 var clips=S.P.filter(function(r){return r.sh===s.c}).sort(function(a,b){return (+a.code||0)-(+b.code||0)});
 var eds={};clips.forEach(function(r){if(r.ed)eds[r.ed]=1});
 var c=document.createElement('div');c.className='sc';
-c.innerHTML='<header><span class="code">ถ่ายครั้งที่ '+esc(String(s.c).replace('T',''))+' · '+fw(s.d)+'</span><span class="meta">'+esc(s.br)+' ('+esc(s.bc||'-')+')</span></header><div class="meta">'+esc(s.who)+'</div>'+(s.tp||s.sl?'<div class="meta" style="white-space:pre-line;margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:8px">'+(s.tp?'<b>หัวข้อที่จะถ่าย</b>\n'+esc(s.tp):'')+(/^https?:\/\//i.test(s.sl||'')?(s.tp?'\n':'')+'<a href="'+esc(s.sl)+'" target="_blank" rel="noopener noreferrer">📄 เปิดสคริปต์</a>':'')+'</div>':'')+'<ol>'+(clips.map(function(r){return '<li><b>'+esc(r.code)+'</b><span>VDO DP ('+esc(s.bc||'')+') x '+esc(r.t)+'<small>'+(r.d?'ลง '+fw(r.d):'ยังไม่จัดวัน')+'</small></span></li>'}).join('')||'<li class="dt-h">ยังไม่มีคลิป กดแก้ไขเพื่อเลือกคลิป</li>')+'</ol><div class="ed"><span>'+clips.length+' คลิป · ตัด '+(Object.keys(eds).sort().map(fd).join(', ')||'ยังไม่กำหนด')+'<br>'+esc(s.n)+'</span><button class="btn sm">แก้ไข</button></div>';
+c.innerHTML='<header><span class="code">ถ่าย '+fw(s.d)+'</span><span class="meta">'+esc(s.br)+' ('+esc(s.bc||'-')+')</span></header><div class="meta">'+esc(s.who)+'</div>'+(s.tp||s.sl?'<div class="meta" style="white-space:pre-line;margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:8px">'+(s.tp?'<b>หัวข้อที่จะถ่าย</b>\n'+esc(s.tp):'')+(/^https?:\/\//i.test(s.sl||'')?(s.tp?'\n':'')+'<a href="'+esc(s.sl)+'" target="_blank" rel="noopener noreferrer">📄 เปิดสคริปต์</a>':'')+'</div>':'')+'<ol>'+(clips.map(function(r){return '<li><b>'+esc(r.code)+'</b><span>VDO DP ('+esc(s.bc||'')+') x '+esc(r.t)+'<small>'+(r.d?'ลง '+fw(r.d):'ยังไม่จัดวัน')+'</small></span></li>'}).join('')||'<li class="dt-h">ยังไม่มีคลิป กดแก้ไขเพื่อเลือกคลิป</li>')+'</ol><div class="ed"><span>'+clips.length+' คลิป · ตัด '+(Object.keys(eds).sort().map(fd).join(', ')||'ยังไม่กำหนด')+'<br>'+esc(s.n)+'</span><button class="btn sm">แก้ไข</button></div>';
 c.querySelector('button').onclick=function(){editShoot(s.c)};sg.appendChild(c)});
 var E=edMap(),ld=$('ld');ld.innerHTML='';
 Object.keys(E).sort().forEach(function(k){var n=E[k].length,b='';for(var i=0;i<n;i++)b+='<i'+(i>=3?' class="x"':'')+'></i>';ld.innerHTML+='<div class="lr"><span>'+fd(k)+'</span><span class="b">'+b+'</span><span class="c">'+n+'</span></div>'});
@@ -358,7 +358,7 @@ var ss=S.S.filter(function(x){return x.d===k}),es=(edMap()[k]||[]).slice().sort(
 function grp(name,lines){var g=document.createElement('div');g.className='item';g.innerHTML='<div style="font-weight:500">'+name+'</div>'+(lines.length?'<ul style="margin:4px 0 0;padding-left:20px">'+lines.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>':'<div class="dt-h">ไม่มีงานในแพลน</div>');det.appendChild(g)}
 var m=[];ss.forEach(function(x){m.push('ถ่ายครั้งที่ '+esc(String(x.c).replace('T',''))+' · '+esc(x.br)+' ('+esc(x.bc||'-')+') '+S.P.filter(function(r){return r.sh===x.c}).length+' คลิป')});
 es.forEach(function(r){m.push('ตัด #'+esc(r.code)+' '+esc(r.t))});ob.forEach(function(o){m.push(esc(o.l))});
-var c=[];ss.forEach(function(x){if(/ชิชา/.test(x.who||''))c.push('เข้ากองถ่ายครั้งที่ '+esc(String(x.c).replace('T',''))+' · '+esc(x.br))});
+var c=[];ss.forEach(function(x){if(/ชิชา/.test(x.who||''))c.push('เข้ากองถ่าย · '+esc(x.br))});
 ps.forEach(function(r){c.push('ลงโพสต์: '+esc(r.t)+' <span class="tag">'+esc(r.ch)+'</span> <span class="tag">'+esc(r.st)+'</span>')});
 grp('ไข่มุก',m);grp('ชิชา',c)}
 function showDay(k){if(calMode==='all'){showAllDay(k);return}if(calMode!=='post'){showModeDay(k);return}var det=$('det'),rs=sched().filter(function(r){return r.d===k}),E=edMap(),notes=[];
@@ -393,7 +393,7 @@ openDlg('<h3>'+(id?'แก้ไขโพสต์':'เพิ่มไอเด
 '<div><label for="e-fm">รูปแบบ</label><select id="e-fm">'+opts([['v','คลิป'],['a','Artwork'],['p','คลิป + Artwork']],r.fm,1)+'</select></div>'+
 '<div><label for="e-ty">ประเภท (เช่น สัมภาษณ์หมอ)</label><input id="e-ty" value="'+esc(r.ty)+'"></div>'+
 '<div><label for="e-ch">ช่องทาง</label><select id="e-ch">'+opts(CH,r.ch)+'</select></div>'+
-'<div><label for="e-code">เลขคลิป (ต่อจาก 181)</label><input id="e-code" value="'+esc(r.code)+'"></div>'+'<div><label for="e-sh">วันถ่าย</label><select id="e-sh"><option value="">ไม่ต้องถ่าย</option>'+opts(S.S.map(function(x){return [x.c,'ครั้งที่ '+String(x.c).replace('T','')+' · '+fd(x.d)+' '+(x.bc||'')]}),r.sh||'',1)+'</select></div>'+
+'<div><label for="e-code">เลขคลิป (ต่อจาก 181)</label><input id="e-code" value="'+esc(r.code)+'"></div>'+'<div><label for="e-sh">วันถ่าย</label><select id="e-sh"><option value="">ไม่ต้องถ่าย</option>'+opts(S.S.map(function(x){return [x.c,'ถ่าย '+fd(x.d)+' '+(x.bc||'')]}),r.sh||'',1)+'</select></div>'+
 '<div><label for="e-ed">วันตัดต่อ</label><input type="date" id="e-ed" value="'+esc(r.ed)+'"></div>'+
 '<div><label for="e-st">สถานะ</label><select id="e-st">'+opts(STS,r.st)+'</select></div>'+
 '<div class="w"><label for="e-src">ที่มา</label><select id="e-src">'+opts(Object.keys(SRC).map(function(k){return [k,SRC[k]]}),r.src,1)+'</select></div>'+
@@ -757,7 +757,7 @@ es.forEach(function(r){li(m,'ตัด #'+esc(r.code)+' '+esc(r.t)+' <span class
 ob.forEach(function(o){li(m,esc(o.l),'ลบวันหยุด',function(){S.O.splice(S.O.indexOf(o),1);changed()})});
 if(!m.children.length)li(m,'<span class="dt-h">ไม่มีงานในแพลน</span>');
 var c=grp(det,'ชิชา');
-ss.forEach(function(x){if(/ชิชา/.test(x.who||''))li(c,'เข้ากองถ่ายครั้งที่ '+esc(String(x.c).replace('T',''))+' · '+esc(x.br),'แก้ไข',function(){editShoot(x.c)})});
+ss.forEach(function(x){if(/ชิชา/.test(x.who||''))li(c,'เข้ากองถ่าย · '+esc(x.br),'แก้ไข',function(){editShoot(x.c)})});
 ps.forEach(function(r){li(c,'ลงโพสต์: '+esc(r.t)+' <span class="tag">'+esc(r.ch)+'</span> <span class="tag">'+esc(r.st)+'</span>','แก้ไขโพสต์',function(){editPost(r.id)})});
 if(!c.children.length)li(c,'<span class="dt-h">ไม่มีงานในแพลน</span>');
 var ws=W().filter(function(w){return w.d===k});var g=document.createElement('div');g.className='item';g.innerHTML='<div style="font-weight:500">งานที่เพิ่มเอง</div>';
@@ -820,7 +820,7 @@ if(pre)B.push(blk('<div style="font-size:16px;font-weight:600;margin-bottom:4px"
 var ss=S.S.filter(function(s){return (s.d||'').slice(0,7)===key}).sort(function(x,y){return x.d<y.d?-1:1});
 B.push(blk('<div style="font-size:19px;font-weight:600;margin-top:10px">2. แพลนถ่ายรายเดือน ('+ss.length+' วันถ่าย · '+S.P.filter(function(r){return ss.some(function(s){return s.c===r.sh})}).length+' คลิป)</div>','',1));
 ss.forEach(function(s){var cl=S.P.filter(function(r){return r.sh===s.c}).sort(function(x,y){return (+x.code||0)-(+y.code||0)});var eds={};cl.forEach(function(r){if(r.ed)eds[r.ed]=1});
-B.push(blk('<div style="border:1px solid #d6e6f2;border-radius:12px;padding:12px 16px"><div style="display:flex;justify-content:space-between;gap:12px"><b style="font-size:16px">ถ่ายครั้งที่ '+esc(String(s.c).replace('T',''))+' · '+fw(s.d)+'</b><span style="color:#5a6d7d">'+esc(s.br||'')+' ('+esc(s.bc||'-')+')</span></div>'+(s.who?'<div style="color:#5a6d7d;font-size:13px;margin:2px 0 6px">'+esc(s.who)+'</div>':'')+
+B.push(blk('<div style="border:1px solid #d6e6f2;border-radius:12px;padding:12px 16px"><div style="display:flex;justify-content:space-between;gap:12px"><b style="font-size:16px">ถ่าย '+fw(s.d)+'</b><span style="color:#5a6d7d">'+esc(s.br||'')+' ('+esc(s.bc||'-')+')</span></div>'+(s.who?'<div style="color:#5a6d7d;font-size:13px;margin:2px 0 6px">'+esc(s.who)+'</div>':'')+
 '<table style="width:100%;border-collapse:collapse;font-size:14px">'+(cl.map(function(r){return '<tr><td style="width:44px;color:#2f7fcb;font-weight:600;padding:3px 0;vertical-align:top">'+esc(r.code)+'</td><td style="padding:3px 0">VDO DP ('+esc(s.bc||'')+') x '+esc(r.t)+'</td><td style="width:170px;color:#5a6d7d;font-size:12px;text-align:right;padding:3px 0;vertical-align:top">'+(r.ed?'ตัด '+fd(r.ed)+' · ':'')+(r.d?'ลง '+fd(r.d):'ยังไม่จัดวัน')+'</td></tr>'}).join('')||'<tr><td style="color:#5a6d7d">ยังไม่มีคลิป</td></tr>')+'</table>'+
 '<div style="font-size:12px;color:#5a6d7d;margin-top:6px;border-top:1px dashed #d6e6f2;padding-top:6px">'+cl.length+' คลิป · ตัด '+(Object.keys(eds).sort().map(fd).join(', ')||'ยังไม่กำหนด')+(s.n?' · '+esc(s.n):'')+'</div></div>','padding-top:6px;padding-bottom:6px'))});
 B.forEach(function(x){host.appendChild(x)});
