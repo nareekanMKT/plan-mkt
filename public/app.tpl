@@ -1039,3 +1039,9 @@ var o=ok.onclick;ok.onclick=function(){var tm=$('s-tm').value,d=sd.value,bc=($('
 function put(){var t=s||S.S.filter(function(x){return x.d===d&&(x.bc||'')===bc.trim().toUpperCase()})[0];if(!t)return false;if((t.tm||'')!==tm){if(tm)t.tm=tm;else delete t.tm;changed()}return true}
 if(!put())setTimeout(put,3500);return r}};
 drawCal()})();</script>
+<script>(function(){/* ทุกหน้าเปิดมาที่เดือนนี้ (เปลี่ยนเป็นทุกเดือนได้จากตัวเลือก) */
+var n=new Date(),Y=n.getFullYear(),M=n.getMonth()+1,K=Y+'-'+two(M);
+function pick(s,v){if(s&&Array.prototype.some.call(s.options,function(o){return o.value===v})){s.value=v;s.dispatchEvent(new Event('change'))}}
+iM=K;sX=K;hX=K;drawFm();drawAll();
+pick($('ed-y'),String(Y));pick($('ed-m'),String(M));
+pick(document.querySelector('#aw-m select'),K)})();</script>
