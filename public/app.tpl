@@ -877,6 +877,12 @@ var cl=$('s-cl'),box=document.createElement('div');box.className='w';
 box.innerHTML='<label for="s-got" style="font-weight:600;color:var(--ink)">คลิปที่ถ่ายได้จริง (บรรทัดละคลิป · กดบันทึกแล้วระบบสร้างคลิป ให้เลข และลงแพลนตัดให้เอง)</label><textarea id="s-got" rows="5" placeholder="เช่น&#10;รากฟันเทียมเจ็บไหม&#10;ทำรากฟันเทียมกี่วันเสร็จ&#10;รีวิวคนไข้รากฟันเทียม"></textarea>'+
 '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px"><label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">เริ่มตัดวันที่<input type="date" id="s-es"></label><span id="s-gp" class="dt-h" style="flex:1;min-width:200px;white-space:pre-line"></span></div>';
 var anchor=cl?cl.closest('.w'):null;if(anchor)anchor.parentNode.insertBefore(box,anchor);else $('s-n').closest('.w').parentNode.appendChild(box);
+/* รายการติ๊กเลือกไอเดียเดิม: ไม่แสดงคลิปที่ถ่ายแล้วและอยู่ในแพลนตัดแล้ว และพับเก็บไว้ (เปิดดูเมื่ออยากใช้) */
+if(anchor&&cl){var EM=edMap(),inE={};Object.keys(EM).forEach(function(k){EM[k].forEach(function(r){inE[r.id]=1})});
+Array.prototype.forEach.call(cl.querySelectorAll('.sck'),function(x){if(inE[x.value]){var lb=x.closest('label');if(lb)lb.remove()}});
+var nck=cl.querySelectorAll('.sck:checked').length,det=document.createElement('details'),sm=document.createElement('summary');
+sm.textContent='เลือกจากไอเดียเดิม (ไม่จำเป็น · ใช้วางแผนก่อนถ่าย)'+(nck?' · ติ๊กไว้ '+nck+' คลิป':'');sm.style.cssText='cursor:pointer;font-size:13px;color:var(--mute);padding:4px 0';
+det.appendChild(sm);while(anchor.firstChild)det.appendChild(anchor.firstChild);anchor.appendChild(det)}
 var s=c?S.S.filter(function(x){return x.c===c})[0]:null;
 var es=$('s-es'),got=$('s-got'),gp=$('s-gp'),touched=false,rows=null,err='';
 function defStart(){var d=sd.value;var t=today();var a=d?addD(d,1):t;return a<t?t:a}
