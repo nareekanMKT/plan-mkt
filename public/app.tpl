@@ -858,3 +858,49 @@ document.getElementById('ed-y').onchange=function(){F.y=+this.value;apply()};doc
 var cards=ep.querySelectorAll(':scope > .sc'),shown=0;cards.forEach(function(c,i){var k=ks[i]||'';var ok=(!F.y||+k.slice(0,4)===F.y)&&(!F.m||+k.slice(5,7)===F.m);c.style.display=ok?'':'none';if(ok)shown++});
 var e=document.getElementById('ed-none');if(!shown&&ks.length){if(!e){e=document.createElement('div');e.id='ed-none';e.className='note';ep.appendChild(e)}e.textContent='ไม่มีคลิปที่ต้องตัดในช่วงที่เลือก';e.style.display=''}else if(e)e.style.display='none'}
 var oE=drawEdit;drawEdit=function(){oE();apply()};apply()})();</script>
+<script>(function(){/* แพลนถ่าย: พิมพ์ชื่อคลิปที่ถ่ายได้ บรรทัดละคลิป แล้วระบบสร้างคลิป รันเลขต่อจาก No. ล่าสุดในชีต และจัดวันตัด (ไข่มุกวันละไม่เกิน 3 คลิป) */
+var MAXD=3;
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function addD(s,n){var d=pd(s);d.setDate(d.getDate()+n);return ymd(d)}
+function today(){return ymd(new Date())}
+function clean(l){return String(l||'').replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').replace(/^\s*(?:#?\d+\s+)?VDO\s+(?:DP|SS)\s*(?:\([^)]*\))?\s*x\s*/i,'').replace(/\s+/g,' ').trim()}
+function norm(t){return clean(t).toLowerCase()}
+function lines(v){return String(v||'').split(/\n/).map(clean).filter(Boolean)}
+function blocked(k,ex){if(pd(k).getDay()===0)return 'อาทิตย์';var o=S.O.filter(function(x){return x.d===k&&!/ชิชา/.test(x.l||'')})[0];if(o)return o.l||'หยุด';var sh=S.S.filter(function(x){return x.d===k&&x!==ex})[0];if(sh)return 'วันถ่าย';return ''}
+/* จัดวันตัดให้ n คลิป เริ่มจากวัน start: ข้ามวันอาทิตย์ วันหยุดไข่มุก วันถ่าย และวันที่คิวเต็ม 3 คลิป */
+function plan(n,start,shootD){var load={};S.P.forEach(function(r){if(r.ed)load[r.ed]=(load[r.ed]||0)+1});var out=[],k=start,g=0;
+while(out.length<n&&g++<400){if(k!==shootD&&!blocked(k)&&(load[k]||0)<MAXD){load[k]=(load[k]||0)+1;out.push(k)}else k=addD(k,1)}return out}
+function maxCode(rows){var m=0;(rows||[]).forEach(function(t){var v=+String(t.n||'').trim();if(v>m)m=v});S.P.forEach(function(r){if(/^\d+$/.test(String(r.code||''))&&+r.code>m)m=+r.code});return m}
+var oEdit=editShoot;
+editShoot=function(c,day){oEdit(c,day);var ok=$('s-ok'),sd=$('s-d');if(!ok||!sd)return;
+var cl=$('s-cl'),box=document.createElement('div');box.className='w';
+box.innerHTML='<label for="s-got" style="font-weight:600;color:var(--ink)">คลิปที่ถ่ายได้จริง (บรรทัดละคลิป · กดบันทึกแล้วระบบสร้างคลิป ให้เลข และลงแพลนตัดให้เอง)</label><textarea id="s-got" rows="5" placeholder="เช่น&#10;รากฟันเทียมเจ็บไหม&#10;ทำรากฟันเทียมกี่วันเสร็จ&#10;รีวิวคนไข้รากฟันเทียม"></textarea>'+
+'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px"><label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">เริ่มตัดวันที่<input type="date" id="s-es"></label><span id="s-gp" class="dt-h" style="flex:1;min-width:200px;white-space:pre-line"></span></div>';
+var anchor=cl?cl.closest('.w'):null;if(anchor)anchor.parentNode.insertBefore(box,anchor);else $('s-n').closest('.w').parentNode.appendChild(box);
+var s=c?S.S.filter(function(x){return x.c===c})[0]:null;
+var es=$('s-es'),got=$('s-got'),gp=$('s-gp'),touched=false,rows=null,err='';
+function defStart(){var d=sd.value;var t=today();var a=d?addD(d,1):t;return a<t?t:a}
+es.value=defStart();es.onchange=function(){touched=true;prev()};sd.addEventListener('change',function(){if(!touched)es.value=defStart();prev()});
+function prev(){var L=lines(got.value);if(!L.length){gp.textContent='';return}var bc=$('s-bc').value.trim().toUpperCase()||'-';
+var ds=plan(L.length,es.value||defStart(),sd.value);var m=rows?maxCode(rows):null;
+gp.textContent=(err?err+'\n':'')+L.map(function(t,i){return (m!=null?'#'+(m+1+i)+' ':'')+'VDO DP ('+bc+') x  '+t+' → ตัด '+(ds[i]?fw(ds[i]):'?')}).join('\n')}
+got.oninput=prev;$('s-bc').addEventListener('input',prev);
+fetch('/api/tasks',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.rows){rows=j.rows;TK=j.rows}else err='ดึงเลขล่าสุดจากชีตไม่ได้';prev()}).catch(function(){err='ดึงเลขล่าสุดจากชีตไม่ได้';prev()});
+var oOk=ok.onclick,busy=false;
+ok.onclick=function(){var L=lines(got.value);if(!L.length)return oOk.apply(this,arguments);if(busy)return;if(!sd.value){sd.focus();return}
+busy=true;ok.disabled=true;ok.textContent='กำลังสร้างคลิป…';
+var self=this,args=arguments;
+fetch('/api/tasks',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!j||!j.rows)throw 0;TK=j.rows;
+var code=c||('T'+(S.S.reduce(function(m,x){return Math.max(m,+String(x.c).replace('T','')||0)},0)+1));
+/* คลิปที่อยู่ในรอบนี้แล้วและมีเลขแล้ว ไม่สร้างซ้ำ */
+var mine=S.P.filter(function(r){return r.sh===code}),have={},plannedBy={};mine.forEach(function(r){if(r.code)have[norm(r.t)]=1;else plannedBy[norm(r.t)]=r});
+var todo=L.filter(function(t,i){return !have[norm(t)]&&L.map(norm).indexOf(norm(t))===i});
+var ds=plan(todo.length,es.value||defStart(),sd.value),n=maxCode(j.rows),made=[];
+todo.forEach(function(t,i){var r=plannedBy[norm(t)];if(!r){r={id:'n'+Date.now().toString(36)+'g'+i,d:'',t:t,f:'A',tr:'',ty:'',ch:'TikTok + FB',fm:'v',src:'new',n:''};S.P.push(r)}
+n++;r.t=t;r.code=String(n);r.sh=code;r.ed=ds[i]||'';r.st='ยังไม่ตัด';made.push(r)});
+/* ติ๊กคลิปเดิมที่เพิ่งได้เลข ให้ยังอยู่ในรอบนี้ตอนบันทึก */
+Array.prototype.forEach.call(document.querySelectorAll('.sck'),function(x){if(made.some(function(r){return r.id===x.value}))x.checked=true});
+oOk.apply(self,args);
+if(made.length)setTimeout(function(){setSv('สร้าง '+made.length+' คลิปแล้ว #'+made[0].code+(made.length>1?'–'+made[made.length-1].code:'')+' · ลงแพลนตัดแล้ว')},2500);
+}).catch(function(){busy=false;ok.disabled=false;ok.textContent='บันทึก';gp.textContent='ดึงเลขล่าสุดจากชีตไม่ได้ ยังไม่ได้สร้างคลิป ลองกดบันทึกอีกครั้ง'})}};
+})();</script>
