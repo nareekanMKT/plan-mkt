@@ -61,30 +61,45 @@ async function allGroups(env) {
 // คนที่จะแท็กจริง (@ten): บอทจำรหัสคนในกลุ่มไว้ใน KV 'members' ตอนเขาพิมพ์ในกลุ่ม
 // members = { userId: { name, groups: [groupId] } } · หา displayName ที่มีคำว่า ten / เท็น
 const TAG_RE = /ten|เท็น/i;
-async function findTag(env) {
-  if (!env.DENTHONG) return null;
+// คนที่แท็กได้: key = ชื่อใน {ปีกกา} · at = ข้อความในแจ้งเตือนที่จะกลายเป็นแท็กจริง · re = หา displayName
+const TAGS = [
+  { key: 'ten', at: '@ten', re: TAG_RE },
+  { key: 'chiyue', at: '@chiyue 𓍯𓂃', re: /chiyue/i },
+];
+async function findTags(env) {
+  if (!env.DENTHONG) return [];
   try {
-    const m = (await env.DENTHONG.get('members', 'json')) || {};
-    const hit = Object.entries(m).find(([, v]) => TAG_RE.test(v.name || ''));
-    return hit ? { id: hit[0], name: hit[1].name, groups: hit[1].groups || [] } : null;
+    const m = Object.entries((await env.DENTHONG.get('members', 'json')) || {});
+    return TAGS.map((t) => {
+      const hit = m.find(([, v]) => t.re.test(v.name || ''));
+      return hit ? { ...t, id: hit[0], name: hit[1].name, groups: hit[1].groups || [] } : null;
+    }).filter(Boolean);
   } catch {
-    return null;
+    return [];
   }
 }
+async function findTag(env) {
+  return (await findTags(env)).find((t) => t.key === 'ten') || null;
+}
 
-function lineMessage(text, tag, to) {
-  if (!tag || !tag.groups.includes(to) || !text.includes('@ten')) return { type: 'text', text };
+function lineMessage(text, tags, to) {
+  const use = (tags || []).filter((t) => t.groups.includes(to) && text.includes(t.at));
+  if (!use.length) return { type: 'text', text };
   // textV2: {ten} = แท็กจริง · ปีกกาอื่นต้องเขียนซ้ำสองตัว
-  const t = text.replace(/[{}]/g, (c) => c + c).replace(/@ten/g, '{ten}');
-  return { type: 'textV2', text: t,
-    substitution: { ten: { type: 'mention', mentionee: { type: 'user', userId: tag.id } } } };
+  let t = text.replace(/[{}]/g, (c) => c + c);
+  const substitution = {};
+  for (const u of use) {
+    t = t.split(u.at).join('{' + u.key + '}');
+    substitution[u.key] = { type: 'mention', mentionee: { type: 'user', userId: u.id } };
+  }
+  return { type: 'textV2', text: t, substitution };
 }
 
 async function pushLine(env, texts) {
   if (!env.LINE_TOKEN || !texts.length) return;
   // รวมหลายแจ้งเตือนเป็นข้อความเดียว เพื่อประหยัดโควตา
   const text = texts.join('\n\n━━━━━━━━━━\n\n').slice(0, 4900);
-  const tag = await findTag(env);
+  const tag = await findTags(env);
   for (const to of await allGroups(env)) {
     const send = (msg) => fetch('https://api.line.me/v2/bot/message/push', {
       method: 'POST',
@@ -179,9 +194,11 @@ function taskMessages(body, before, after) {
     if (NOTIFY_ST.includes(cur.s)) {
       const verb = linkChanged ? (old.l ? 'แก้งาน' : 'ส่งงาน') : 'อัปเดตสถานะงาน';
       const link = oneLink(cur.l);
-      out.push({ cat: 'send', text:
-        `เด่นทอง Update คร้าบ @ten\n: ${verb}โดยน้อง ${editor} ครับผม\n\n` +
-          `สถานะ: ${st(cur.s)}ครับ${cur.s === 'Approved' ? ' ✅' : ''}\n${cur.t || title}${link ? '\n' + link : ''}` });
+      const body = `${cur.t || title}${link ? '\n' + link : ''}`;
+      // ผ่านแล้ว: แท็ก chiyue ให้เอาไปลงได้เลย
+      out.push({ cat: 'send', text: cur.s === 'Approved'
+        ? `เด่นทอง Update คร้าบ @chiyue 𓍯𓂃\n: อัปเดตสถานะงาน ผ่านแล้วครับ ✅\n🔥ลงได้เลยคร้าบ🔥\n\n${body}`
+        : `เด่นทอง Update คร้าบ @ten\n: ${verb}โดยน้อง ${editor} ครับผม\n\nสถานะ: ${st(cur.s)}ครับ\n${body}` });
     }
   } else if (f.p && f.p !== old.p) {
     out.push({ cat: 'post', text: `${HEAD}อัปเดตการโพสต์ครับผม\n${title}\nโพสต์: ${st(f.p)}` });
@@ -229,7 +246,8 @@ export async function onRequest(context) {
   if (url.pathname === '/api/line-status') {
     const auto = !!env.LINE_TOKEN && (await allGroups(env)).length > 0;
     const t = await findTag(env);
-    return new Response(JSON.stringify({ auto, tag: t ? t.name : null }), {
+    const tags = (await findTags(env)).map((x) => x.key + ': ' + x.name);
+    return new Response(JSON.stringify({ auto, tag: t ? t.name : null, tags }), {
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     });
   }
