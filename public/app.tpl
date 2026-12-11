@@ -604,8 +604,8 @@ function tkDates(){var cur='';TK.forEach(function(r){var m=/^\s*(\d+)\s*\/\s*(\d
 var _dtM=drawTask;
 drawTask=function(){var ALL=TK;tkDates();var keys={};ALL.forEach(function(r){if(r._dt)keys[r._dt.slice(0,7)]=1});var ks=Object.keys(keys).sort();
 if(!TKM.y&&ks.length){var now=new Date();var nk=now.getFullYear()+'-'+two(now.getMonth()+1);var pick=keys[nk]?nk:ks[ks.length-1];TKM.y=+pick.slice(0,4);TKM.m=+pick.slice(5)}
-var ys=[];ks.forEach(function(k){var y=+k.slice(0,4);if(ys.indexOf(y)<0)ys.push(y)});
-var ms=ks.filter(function(k){return +k.slice(0,4)===TKM.y}).map(function(k){return +k.slice(5)});if(TKM.m&&ms.length&&ms.indexOf(TKM.m)<0)TKM.m=ms[ms.length-1];
+var ys=[];ks.forEach(function(k){var y=+k.slice(0,4);if(ys.indexOf(y)<0)ys.push(y)});var cy=new Date().getFullYear();[2026,2027,cy,cy+1].forEach(function(y){if(ys.indexOf(y)<0)ys.push(y)});ys.sort();
+var ms=[1,2,3,4,5,6,7,8,9,10,11,12];
 var sy=$('tk-y'),sm=$('tk-m');sy.innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(y===TKM.y?' selected':'')+'>'+y+'</option>'}).join('');
 sm.innerHTML='<option value="0"'+(TKM.m===0?' selected':'')+'>ทุกเดือน</option>'+ms.map(function(m){return '<option value="'+m+'"'+(m===TKM.m?' selected':'')+'>'+MNAME[m-1]+'</option>'}).join('');
 sy.onchange=function(){TKM.y=+sy.value;drawTask()};sm.onchange=function(){TKM.m=+sm.value;drawTask()};
@@ -847,3 +847,14 @@ var oT=drawTask;drawTask=function(){var r=oT.apply(this,arguments);mark();return
 window.addEventListener('hashchange',function(){if(location.hash==='#edit'){last=0;pull()}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#edit'){last=0;pull()}});
 pull()})();</script>
+<script>(function(){/* แพลนตัด: ตัวเลือกปี/เดือน */
+var F={y:0,m:0};
+function bar(){var ep=document.getElementById('ep');if(!ep)return null;var b=document.getElementById('ed-f');if(!b){b=document.createElement('div');b.id='ed-f';b.style.cssText='display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px';ep.parentNode.insertBefore(b,ep)}return b}
+function apply(){var ep=document.getElementById('ep');if(!ep)return;var ks=Object.keys(edMap()).sort(),cy=new Date().getFullYear(),ys=[];ks.forEach(function(k){var y=+k.slice(0,4);if(ys.indexOf(y)<0)ys.push(y)});[2026,2027,cy,cy+1].forEach(function(y){if(ys.indexOf(y)<0)ys.push(y)});ys.sort();
+var b=bar();if(!b)return;
+b.innerHTML='<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">ปี<select id="ed-y">'+'<option value="0">ทุกปี</option>'+ys.map(function(y){return '<option value="'+y+'"'+(y===F.y?' selected':'')+'>'+y+'</option>'}).join('')+'</select></label>'+
+'<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)">เดือน<select id="ed-m"><option value="0">ทุกเดือน</option>'+MNAME.map(function(n,i){return '<option value="'+(i+1)+'"'+(i+1===F.m?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label>';
+document.getElementById('ed-y').onchange=function(){F.y=+this.value;apply()};document.getElementById('ed-m').onchange=function(){F.m=+this.value;apply()};
+var cards=ep.querySelectorAll(':scope > .sc'),shown=0;cards.forEach(function(c,i){var k=ks[i]||'';var ok=(!F.y||+k.slice(0,4)===F.y)&&(!F.m||+k.slice(5,7)===F.m);c.style.display=ok?'':'none';if(ok)shown++});
+var e=document.getElementById('ed-none');if(!shown&&ks.length){if(!e){e=document.createElement('div');e.id='ed-none';e.className='note';ep.appendChild(e)}e.textContent='ไม่มีคลิปที่ต้องตัดในช่วงที่เลือก';e.style.display=''}else if(e)e.style.display='none'}
+var oE=drawEdit;drawEdit=function(){oE();apply()};apply()})();</script>
