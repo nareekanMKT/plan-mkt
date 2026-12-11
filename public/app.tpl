@@ -906,3 +906,120 @@ oOk.apply(self,args);
 if(made.length)setTimeout(function(){setSv('สร้าง '+made.length+' คลิปแล้ว #'+made[0].code+(made.length>1?'–'+made[made.length-1].code:'')+' · ลงแพลนตัดแล้ว')},2500);
 }).catch(function(){busy=false;ok.disabled=false;ok.textContent='บันทึก';gp.textContent='ดึงเลขล่าสุดจากชีตไม่ได้ ยังไม่ได้สร้างคลิป ลองกดบันทึกอีกครั้ง'})}};
 })();</script>
+<script>(function(){/* รีวิว 11 ธ.ค.: ยืนยันก่อนบันทึก · เตือนวันชน · ข้อมูลแก้ที่เดียว · ฟอร์มวันถ่าย · สถานะไทย */
+var TODAY=(function(){var n=new Date();return n.getFullYear()+'-'+two(n.getMonth()+1)+'-'+two(n.getDate())})();
+var TKA=null,tkAt=0;
+var PS_TH={'Posted':'โพสต์แล้ว','In Queue':'ยังไม่โพสต์'};function psLab(v){return PS_TH[v]||v}
+var ST_OF={'In Queue':'ยังไม่ตัด','Editing':'กำลังตัด','For Review':'รอตรวจ','Approved':'ผ่านแล้ว'};
+['รอตรวจ','ผ่านแล้ว'].forEach(function(x){if(STS.indexOf(x)<0)STS.splice(STS.indexOf('พร้อมโพสต์'),0,x)});
+var BR=[['RS','รังสิต'],['WG','เวสต์เกต'],['RM','รามอินทรา'],['PH','พหลโยธิน']];
+function brOk(s){var bc=String(s.bc||'').toUpperCase(),br=String(s.br||'');if(!bc||!br)return true;var a=BR.filter(function(x){return x[0]===bc})[0],b=BR.filter(function(x){return br.indexOf(x[1])>=0})[0];return !a||!b||a===b}
+function taskOf(r){if(!TKA||!r)return null;var c=String(r.tk||r.code||'').trim();if(!/^\d+$/.test(c))return null;for(var i=0;i<TKA.length;i++)if(String(TKA[i].n).trim()===c)return TKA[i];return null}
+function tByN(n){if(!TKA)return null;for(var i=0;i<TKA.length;i++)if(String(TKA[i].n).trim()===String(n))return TKA[i];return null}
+function stOfTask(t){return t.p==='Posted'?'โพสต์แล้ว':(ST_OF[t.s]||'')}
+function maxNo(){var m=0;(TKA||[]).forEach(function(t){var v=+String(t.n||'').trim();if(v>m)m=v});S.P.forEach(function(r){if(/^\d+$/.test(String(r.code||''))&&+r.code>m)m=+r.code});return m}
+function url1(l){var u=String(l||'').trim().split(/[\s,]+/)[0];return /^https?:\/\//i.test(u)?u:''}
+
+/* ---------- ข้อ 3: สถานะและลิงก์ของคลิปที่มีงานในชีต ดึงจาก Task Status (แก้ที่ Task Status ที่เดียว) ---------- */
+function syncSt(){if(!TKA)return 0;var n=0;S.P.forEach(function(r){var t=taskOf(r);if(!t)return;var v=stOfTask(t);if(v&&r.st!==v&&!(r.st==='ต้องทำ AW'&&v==='ผ่านแล้ว')){r.st=v;n++}var u=url1(t.l);if(u&&r.lk!==u){r.lk=u;n++}});return n}
+var oAll=drawAll;drawAll=function(){syncSt();return oAll.apply(this,arguments)};
+function loadTK(force){if(!force&&Date.now()-tkAt<20000)return;tkAt=Date.now();fetch('/api/tasks',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!j||!j.rows)return;TKA=j.rows;labels();drawAll()}).catch(function(){})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)loadTK()});
+
+/* ---------- ข้อ 5: เลขคลิปล่าสุดจากชีต แทนคำว่า ต่อจาก 181 ---------- */
+var LEAD=(document.querySelector('#p-shoot .lead')||{}).textContent||'';
+function labels(){var m=maxNo();var l=document.querySelector('#p-shoot .lead');if(l&&LEAD)l.textContent=LEAD.replace(/เลขคลิปต่อจาก \d+/,'เลขคลิปรันต่อจากเลขล่าสุดในชีต'+(m?' (ตอนนี้ #'+m+')':''))}
+labels();
+
+/* ---------- ข้อ 1: กล่องยืนยันก่อนบันทึก ---------- */
+var askCancel=null;var oCD=closeDlg;closeDlg=function(){var f=askCancel;askCancel=null;oCD();if(f)f()};
+function askOk(title,body,okLab,onOk,onCancel){openDlg('<h3>'+title+'</h3><div class="note" style="white-space:pre-line">'+body+'</div><div class="acts"><button class="btn pri" id="ask-ok">'+okLab+'</button><button class="btn" id="ask-x">ยกเลิก</button></div>');askCancel=onCancel||null;
+$('ask-x').onclick=closeDlg;$('ask-ok').onclick=function(){askCancel=null;closeDlg();onOk()};$('ask-ok').focus()}
+var COLN={c:'คนถ่าย (Cam Op)',e:'คนตัด (Editor)',s:'สถานะงาน',p:'สถานะโพสต์'};
+var oSel=tkSel;tkSel=function(r,key,list){var s=oSel(r,key,list);if(key==='p')Array.prototype.forEach.call(s.options,function(o){o.textContent=psLab(o.value)});
+var prev=s.value,orig=s.onchange,lab=key==='s'?tkLab:key==='p'?psLab:String;
+s.onchange=function(){var nv=s.value;if(nv===prev)return;askOk('ยืนยันแก้ '+COLN[key],'No. '+esc(r.n)+' '+esc(r.t)+'\n\n'+esc(lab(prev)||'(ว่าง)')+'  →  <b>'+esc(lab(nv))+'</b>','บันทึกลงชีต',function(){prev=nv;orig.call(s)},function(){s.value=prev;tkPill(s,prev)})};return s};
+var oDT=drawTask;drawTask=function(){var x=oDT.apply(this,arguments);if(TK&&TK.length){TKA=TK;tkAt=Date.now();labels();if(syncSt())drawAll()}var f=document.querySelector('#tk-fp select');if(f)Array.prototype.forEach.call(f.options,function(o){if(PS_TH[o.value])o.textContent=psLab(o.value)});
+var th=document.querySelectorAll('#p-task thead th');if(th.length>6){th[2].textContent='คนถ่าย';th[3].textContent='คนตัด';th[4].textContent='สถานะงาน';th[6].textContent='สถานะโพสต์'}return x};
+var oET=editTask;editTask=function(r){oET(r);var p=$('k-p');if(p)Array.prototype.forEach.call(p.options,function(o){o.textContent=psLab(o.value)});
+[['k-s','สถานะงาน'],['k-p','สถานะโพสต์'],['k-c','คนถ่าย (Cam Op)'],['k-e','คนตัด (Editor)']].forEach(function(a){var l=document.querySelector('label[for="'+a[0]+'"]');if(l)l.textContent=a[1]})};
+var oDS=drawShare;drawShare=function(){var x=oDS.apply(this,arguments);var g=$('sh-g'),d=SH.data;if(!g||!d)return x;
+Array.prototype.forEach.call(g.querySelectorAll('.sht'),function(el){var o=el.onclick;el.onclick=function(e){var w=d.weeks[+el.getAttribute('data-w')],dy=w.days[+el.getAttribute('data-d')],it=dy.items[+el.getAttribute('data-i')],p=+el.getAttribute('data-p'),nv=!it.ticks[p];
+askOk(nv?'ติ๊กว่าโพสต์แล้ว':'เอาติ๊กออก','วันที่ '+esc(dy.day)+' · '+esc(it.text)+'\n\n'+(nv?'ติ๊กว่าโพสต์ลง <b>'+esc(SH_PL[p])+'</b> แล้ว':'เอาติ๊ก <b>'+esc(SH_PL[p])+'</b> ออก (ยังไม่ได้โพสต์)'),'บันทึกลงชีต',function(){o.call(el,e)})}});return x};
+
+/* ---------- ข้อ 2: เตือนเมื่อถ่ายกับตัดวันเดียวกัน หรือมีตัดในวันหยุดไข่มุก ---------- */
+function offK(k){return S.O.filter(function(o){return o.d===k&&!/ชิชา/.test(o.l||'')})}
+function clash(k,E){E=E||edMap();var es=E[k]||[];if(!es.length)return null;var w=[],sh=S.S.filter(function(s){return s.d===k}),of=offK(k),cs='#'+es.map(function(r){return r.code||r.t}).join(', #');
+if(sh.length)w.push('วันถ่าย ('+sh.map(function(s){return s.bc||'-'}).join(', ')+') แต่มีตัด '+es.length+' คลิป: '+cs);
+if(of.length)w.push((of[0].l||'ไข่มุกหยุด')+' แต่มีตัด '+es.length+' คลิป: '+cs);return w.length?w:null}
+function warnBox(w){return '<div class="rv-w" role="alert" style="margin:8px 0;padding:8px 12px;border-radius:8px;background:#fde7e3;color:#8a2412;border:1px solid #e8a294;font-size:13px">⚠ '+w.map(esc).join('<br>⚠ ')+'</div>'}
+function calDays(cb){var cal=$('cal');if(!cal)return;var y=0,m=0;Array.prototype.forEach.call(cal.children,function(el){if(el.classList.contains('cm')){var p=el.textContent.trim().split(' ');m=MNAME.indexOf(p[0])+1;y=+p[1];return}
+if(!el.classList.contains('cg')||!m)return;var d=0;Array.prototype.forEach.call(el.querySelectorAll('button.cd'),function(b){d++;cb(b,y+'-'+two(m)+'-'+two(d),y,m,d)})})}
+
+function shotCnt(s){var cl=S.P.filter(function(r){return r.sh===s.c}),cd=cl.filter(function(r){return r.code});return (s.d<=TODAY||cd.length)?cd.length:cl.length}
+var oCal=drawCal;drawCal=function(){var x=oCal.apply(this,arguments);var E=edMap(),first=null;
+calDays(function(b,k,y,m){if(!first)first=[y,m];var w=clash(k,E);
+if(w){b.style.borderColor='var(--bad)';b.style.borderWidth='2px';b.title=w.join('\n');var t=document.createElement('span');t.className='tg';t.style.color='var(--bad)';t.style.fontWeight='500';t.textContent='⚠ ชน';b.appendChild(t)}
+if(calMode==='shoot'&&b.classList.contains('sh')){var s=S.S.filter(function(q){return q.d===k})[0],tg=b.querySelectorAll('.tg');if(s&&tg[1])tg[1].textContent=shotCnt(s)+' คลิป'}
+});return x};
+
+var oSD=showDay;showDay=function(k){var x=oSD.apply(this,arguments);var det=$('det');if(!det)return x;var w=clash(k);
+if(w){var h=det.querySelector('.dd');var d=document.createElement('div');d.innerHTML=warnBox(w.concat(['ไข่มุกเป็นทั้งคนถ่ายและคนตัด จึงไม่ตัดในวันถ่ายหรือวันหยุด ย้ายวันตัดของคลิปเหล่านี้']));if(h)h.parentNode.insertBefore(d.firstChild,h.nextSibling)}
+S.S.forEach(function(s){if(s.d!==k)return;var re=new RegExp('(ถ่ายครั้งที่ '+String(s.c).replace('T','').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' [^\\n]*?)\\d+ คลิป');Array.prototype.forEach.call(det.querySelectorAll('li,div.item>div'),function(el){var tn=el.firstChild;if(tn&&tn.nodeType===3&&re.test(tn.nodeValue))tn.nodeValue=tn.nodeValue.replace(re,'$1'+shotCnt(s)+' คลิป')})});
+/* วันหยุดไข่มุก: ลงที่ปฏิทินงานที่เดียว ใส่เหตุผลได้ */
+Array.prototype.forEach.call(det.querySelectorAll('button'),function(b){if(b.textContent==='+ ไข่มุกหยุดวันนี้')b.onclick=function(){offDlg(k)}});return x};
+function offDlg(k){var es=edMap()[k]||[],sh=S.S.filter(function(s){return s.d===k}),w=[];if(es.length)w.push('วันนี้มีตัด '+es.length+' คลิป (#'+es.map(function(r){return r.code||r.t}).join(', #')+') ต้องย้ายวันตัด');if(sh.length)w.push('วันนี้มีวันถ่าย ('+sh.map(function(s){return s.bc||'-'}).join(', ')+')');
+openDlg('<h3>ไข่มุกหยุด/ไม่ว่าง '+fw(k)+'</h3><div class="fg"><div class="w"><label for="of-l">รายละเอียด</label><input id="of-l" value="ไข่มุกหยุด"></div></div>'+(w.length?warnBox(w):'')+'<div class="acts"><button class="btn pri" id="of-ok">บันทึก</button><button class="btn" id="of-x">ยกเลิก</button></div>');
+$('of-x').onclick=closeDlg;$('of-ok').onclick=function(){var l=$('of-l').value.trim()||'ไข่มุกหยุด';if(/ชิชา/.test(l))l=l.replace(/ชิชา/g,'');S.O.push({d:k,l:l});closeDlg();changed()}}
+
+/* แพลนตัด: ป้ายแดงบนการ์ดวันที่ชน + สรุปด้านบน · ข้อจำกัดของวันดูอย่างเดียว */
+var oDE=drawEdit;drawEdit=function(){var x=oDE.apply(this,arguments);var ep=$('ep');if(!ep)return x;var E=edMap(),ks=Object.keys(E).sort(),all=[];
+Array.prototype.forEach.call(ep.querySelectorAll(':scope > .sc'),function(c,i){var k=ks[i],w=k&&clash(k,E);if(!w)return;c.style.borderColor='var(--bad)';c.style.borderWidth='2px';var h=c.querySelector('header');var d=document.createElement('div');d.innerHTML=warnBox(w);if(h)h.parentNode.insertBefore(d.firstChild,h.nextSibling)});
+ks.forEach(function(k){if(k<TODAY)return;var w=clash(k,E);if(w)all.push(fw(k)+': '+w.join(' / '))});
+var b=$('rv-ew');if(!b){b=document.createElement('div');b.id='rv-ew';var f=$('ed-f')||ep;f.parentNode.insertBefore(b,f)}b.innerHTML=all.length?warnBox(['วันตัดที่ชนกับวันถ่ายหรือวันหยุด '+all.length+' วัน ต้องย้ายวันตัด'].concat(all)):'';return x};
+
+/* แพลนถ่าย: นับเฉพาะคลิปที่ถ่ายแล้ว (มีเลข) · หัวข้อที่วางไว้ไม่มีเลข · วันตัดแสดงเฉพาะที่อยู่ในแพลนตัด */
+var oSh=drawShoot;drawShoot=function(){var x=oSh.apply(this,arguments);var sg=$('sg');if(!sg)return x;var E=edMap(),onP={};Object.keys(E).forEach(function(k){E[k].forEach(function(r){onP[r.id]=k})});
+var rs=S.S.slice().filter(function(s){return mm(s,hX)}).sort(function(a,b){return a.d<b.d?-1:1});
+Array.prototype.forEach.call(sg.querySelectorAll(':scope > .sc'),function(c,i){var s=rs[i];if(!s)return;var cl=S.P.filter(function(r){return r.sh===s.c}),cd=cl.filter(function(r){return r.code}),pl=cl.length-cd.length,shot=s.d<=TODAY||cd.length>0;
+Array.prototype.forEach.call(c.querySelectorAll('ol li'),function(li){var b=li.querySelector('b');if(!b||b.textContent.trim())return;li.style.opacity='.6';b.textContent='–';var sm=li.querySelector('small');if(sm)sm.textContent=shot?'หัวข้อที่วางไว้ ไม่ได้อยู่ในคลิปที่ถ่ายได้จริง (ไม่มีเลข ไม่นับ)':'หัวข้อที่วางไว้ (ได้เลขหลังถ่าย)'});
+var eds={};cl.forEach(function(r){if(onP[r.id])eds[onP[r.id]]=1});var sp=c.querySelector('.ed span');
+if(sp){var note=sp.innerHTML.split('<br>').slice(1).join('<br>');sp.innerHTML=(shot?cd.length+' คลิปที่ถ่ายได้'+(pl?' · หัวข้อที่วางไว้ '+pl:''):(cl.length?cl.length+' หัวข้อที่วางไว้':'ยังไม่มีคลิป'))+' · ตัด '+(Object.keys(eds).sort().map(fd).join(', ')||(shot?'ยังไม่กำหนด':'ลงแพลนตัดหลังวันถ่าย'))+'<br>'+note}
+if(!brOk(s)){var m=c.querySelector('header .meta');if(m){m.style.color='var(--bad)';m.title='ชื่อสาขากับรหัสสาขาไม่ตรงกัน กดแก้ไขแล้วเลือกสาขาใหม่';m.textContent='⚠ '+m.textContent}}});
+/* ข้อจำกัดของวัน: ดูอย่างเดียว แก้ที่ปฏิทินงาน */
+var ob=$('ob');if(ob){Array.prototype.forEach.call(ob.querySelectorAll('button'),function(b){b.remove()});var ad=$('ob-d');if(ad&&ad.closest('.add'))ad.closest('.add').style.display='none';var sec=ob.closest('.note').previousElementSibling,sp2=sec&&sec.querySelector('span');
+if(sp2&&!sp2.dataset.rv){sp2.dataset.rv='1';sp2.innerHTML='วันที่ไข่มุกหยุดหรือติดงานอื่น · ดูอย่างเดียว เพิ่มหรือลบได้ที่ <a href="#calendar">ปฏิทินงาน</a> (กดที่วัน)'}}
+/* ต้องเช็กกับไข่มุก: บอกสถานะจากชีต */
+var cq=$('cq');if(cq&&TKA)Array.prototype.forEach.call(cq.querySelectorAll('li'),function(li){var m=/#(\d+)/.exec(li.textContent),t=m&&tByN(m[1]);if(!t)return;var v=stOfTask(t);var tg=document.createElement('span');tg.className='tag';tg.style.marginLeft='6px';tg.textContent='ชีต: '+(tkLab(t.s)||'-')+(t.p==='Posted'?' · โพสต์แล้ว':'');
+if(t.s==='Approved'||t.p==='Posted'){tg.style.cssText+=';background:#2f6b4f;color:#fff;border-color:#2f6b4f';li.firstChild.style.textDecoration='line-through';li.firstChild.style.opacity='.6';tg.textContent='✓ '+tg.textContent+' (ตอบแล้ว ลบข้อนี้ได้)'}li.firstChild.appendChild(tg)});return x};
+
+/* ---------- ฟอร์มคลิป: สถานะ/ลิงก์ของคลิปที่มีงานในชีต แก้ที่ Task Status ที่เดียว · เตือนวันตัดชน ---------- */
+var oEP=editPost;editPost=function(id,day){oEP(id,day);var r=id?S.P.filter(function(x){return x.id===id})[0]:null,t=taskOf(r),m=maxNo();
+var lc=document.querySelector('label[for="e-code"]');if(lc)lc.textContent='เลขคลิป'+(m?' (ล่าสุดในชีต #'+m+')':'');
+if(t){var st=$('e-st'),v=stOfTask(t);if(st){if(v&&!(r.st==='ต้องทำ AW'&&v==='ผ่านแล้ว')){if(!Array.prototype.some.call(st.options,function(o){return o.value===v}))st.insertAdjacentHTML('beforeend','<option>'+esc(v)+'</option>');st.value=v;st.disabled=true}var ls=document.querySelector('label[for="e-st"]');if(ls)ls.innerHTML='สถานะ (จาก Task Status No. '+esc(t.n)+' · แก้ที่หน้า Task Status)'}
+var u=url1(t.l),lk=$('e-lk');if(u&&lk){lk.value=u;lk.disabled=true;var ll=document.querySelector('label[for="e-lk"]');if(ll)ll.textContent='ลิงก์งานที่เสร็จแล้ว (จาก Task Status · แก้ที่หน้า Task Status)'}}
+var ok=$('e-ok'),o=ok&&ok.onclick,sure=false;if(!ok)return;var ed=$('e-ed');if(ed)ed.addEventListener('change',function(){sure=false;var b=$('rv-pw');if(b)b.remove();ok.textContent='บันทึก'});
+ok.onclick=function(){var k=ed&&ed.value;if(sure||!k)return o.apply(this,arguments);var w=[],sh=S.S.filter(function(s){return s.d===k}),of=offK(k);if(sh.length)w.push(fw(k)+' เป็นวันถ่าย ('+sh.map(function(s){return s.bc||'-'}).join(', ')+') ไข่มุกไม่ตัดในวันถ่าย');if(of.length)w.push(fw(k)+' '+(of[0].l||'ไข่มุกหยุด'));
+if(!w.length)return o.apply(this,arguments);sure=true;var d=document.createElement('div');d.id='rv-pw';d.innerHTML=warnBox(w.concat(['เลือกวันตัดใหม่ หรือกด "บันทึกทั้งที่ชน"']));ok.parentNode.parentNode.insertBefore(d,ok.parentNode);ok.textContent='บันทึกทั้งที่ชน'}};
+
+/* ---------- ข้อ 4: ฟอร์มวันถ่าย เลือกสาขาจาก dropdown · วันเริ่มตัด = วันถัดจากวันถ่าย · เตือนวันถ่ายที่มีตัด ---------- */
+var oES=editShoot;editShoot=function(c,day){oES(c,day);var bc=$('s-bc'),br=$('s-br'),sd=$('s-d'),ok=$('s-ok');if(!bc||!br||!sd||!ok)return;
+var s=c?S.S.filter(function(x){return x.c===c})[0]:null,b1=bc.closest('div'),b2=br.closest('div');
+var cur=BR.filter(function(x){return x[0]===bc.value.trim().toUpperCase()})[0],byName=BR.filter(function(x){return br.value.indexOf(x[1])>=0})[0],bad=cur&&byName&&cur!==byName,val=bad?'':cur?cur[0]:byName?byName[0]:(bc.value||br.value?'other':'');
+var w=document.createElement('div');w.innerHTML='<label for="s-brs">สาขา</label><select id="s-brs"><option value="">— เลือกสาขา —</option>'+BR.map(function(x){return '<option value="'+x[0]+'">'+x[1]+' ('+x[0]+')</option>'}).join('')+'<option value="other">อื่น ๆ (พิมพ์เอง)</option></select>'+(bad?'<div class="dt-h" style="color:var(--bad)">⚠ เดิมชื่อสาขา "'+esc(br.value)+'" แต่รหัส '+esc(bc.value)+' ไม่ตรงกัน เลือกสาขาที่ถูกต้อง</div>':'');
+b1.parentNode.insertBefore(w,b1);var sel=$('s-brs');sel.value=val;
+function vis(){var o=sel.value==='other';b1.style.display=o?'':'none';b2.style.display=o?'':'none'}
+sel.onchange=function(){var x=BR.filter(function(q){return q[0]===sel.value})[0];if(x){bc.value=x[0];br.value=x[1];bc.dispatchEvent(new Event('input'))}vis()};vis();
+var es=$('s-es'),mine=false;function def(){var d=sd.value;if(!d)return '';var a=pd(d);a.setDate(a.getDate()+1);var k=a.getFullYear()+'-'+two(a.getMonth()+1)+'-'+two(a.getDate());return k<TODAY?TODAY:k}
+if(es){es.addEventListener('change',function(){mine=true});var upd=function(){if(!mine)es.value=def()};sd.addEventListener('input',upd);sd.addEventListener('change',upd);upd();var el=es.closest('label');if(el&&el.firstChild&&el.firstChild.nodeType===3)el.firstChild.nodeValue='เริ่มตัดวันที่ (ค่าเริ่มต้น = วันถัดจากวันถ่าย)'}
+var o=ok.onclick,sure=false;sd.addEventListener('change',function(){sure=false;var x=$('rv-sw');if(x)x.remove()});
+ok.onclick=function(){if(!sel.value&&(bad||!bc.value.trim())){sel.focus();return}var k=sd.value;if(sure||!k)return o.apply(this,arguments);var es2=edMap()[k]||[],of=offK(k),w2=[];
+if(es2.length)w2.push(fw(k)+' มีตัดอยู่แล้ว '+es2.length+' คลิป (#'+es2.map(function(r){return r.code||r.t}).join(', #')+') ไข่มุกถ่ายและตัดวันเดียวกันไม่ได้ ต้องย้ายวันตัด');if(of.length)w2.push(fw(k)+' '+(of[0].l||'ไข่มุกหยุด'));
+if(!w2.length)return o.apply(this,arguments);sure=true;var d=document.createElement('div');d.id='rv-sw';d.innerHTML=warnBox(w2.concat(['เปลี่ยนวันถ่าย หรือกด "บันทึกทั้งที่ชน"']));ok.parentNode.parentNode.insertBefore(d,ok.parentNode);ok.textContent='บันทึกทั้งที่ชน'}};
+
+/* ---------- ข้อ 5: การ์ดคอนเทนต์ไม่ขึ้น undefined ---------- */
+fmt=function(f){return FMT[f]?'<span class="fmt">'+ic(f)+FMT[f]+'</span>':''};
+pill=function(f){return FN[f]?'<span class="pill p-'+f+'">'+FN[f]+'</span>':'<span class="tag un">ยังไม่ใส่ Funnel</span>'};
+
+drawAll();loadTK(true);
+})();</script>
