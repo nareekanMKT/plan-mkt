@@ -310,7 +310,7 @@ tr.querySelector('button').onclick=function(){editPost(r.id)};tb.appendChild(tr)
 
 function edMap(){var m={},sd={},n=new Date(),td=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2);S.S.forEach(function(s){sd[s.c]=s.d});
 /* คลิปที่ยังไม่ได้ถ่าย (สถานะยังไม่ถ่าย และวันถ่ายยังไม่ถึง) ยังไม่ลงแพลนตัด */
-S.P.forEach(function(r){if(!r.d||!r.ed)return;if(r.st==='ยังไม่ถ่าย'&&!(sd[r.sh]&&sd[r.sh]<=td))return;(m[r.ed]=m[r.ed]||[]).push(r)});return m}
+S.P.forEach(function(r){if(!r.ed)return;if(r.st==='ยังไม่ถ่าย'&&!(sd[r.sh]&&sd[r.sh]<=td))return;(m[r.ed]=m[r.ed]||[]).push(r)});return m}
 function drawShoot(){drawHx();var sg=$('sg');sg.innerHTML='';var lastH=null;
 S.S.slice().filter(function(s){return mm(s,hX)}).sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(s){if(mk(s)!==lastH){lastH=mk(s);var hh=document.createElement('div');hh.style.cssText='grid-column:1/-1;font-weight:500;font-size:16px;margin:8px 0 0;padding:8px 2px 0;border-top:1px solid var(--line)';hh.textContent=mn(mk(s));sg.appendChild(hh)}
 var clips=S.P.filter(function(r){return r.sh===s.c}).sort(function(a,b){return (+a.code||0)-(+b.code||0)});
@@ -376,7 +376,7 @@ var a=document.createElement('button');a.className='btn sm';a.style.marginTop='1
 function drawEdit(){var E=edMap(),ep=$('ep');ep.innerHTML='';var ks=Object.keys(E).sort();
 if(!ks.length){ep.innerHTML='<div class="note">ยังไม่มีคลิปที่กำหนดวันตัด</div>';return}
 ks.forEach(function(k){var rs=E[k].slice().sort(function(a,b){return (+a.code||0)-(+b.code||0)});var c=document.createElement('div');c.className='sc';
-c.innerHTML='<header><span class="code">ตัด '+fw(k)+'</span><span class="meta" style="'+(rs.length>3?'color:var(--bad)':'')+'">'+rs.length+' คลิป</span></header><ol>'+rs.map(function(r){var s=S.S.filter(function(x){return x.c===r.sh})[0];return '<li><b>'+esc(r.code)+'</b><span>VDO DP ('+esc(s?s.bc||'':'')+') x '+esc(r.t)+'<small>'+(s?'ถ่าย '+fw(s.d)+' · ':'')+'ลง '+fw(r.d)+'</small></span></li>'}).join('')+'</ol>';ep.appendChild(c)})}
+c.innerHTML='<header><span class="code">ตัด '+fw(k)+'</span><span class="meta" style="'+(rs.length>3?'color:var(--bad)':'')+'">'+rs.length+' คลิป</span></header><ol>'+rs.map(function(r){var s=S.S.filter(function(x){return x.c===r.sh})[0];return '<li><b>'+esc(r.code)+'</b><span>VDO DP ('+esc(s?s.bc||'':'')+') x '+esc(r.t)+'<small>'+(s?'ถ่าย '+fw(s.d)+' · ':'')+(r.d?'ลง '+fw(r.d):'ยังไม่กำหนดวันลง')+'</small></span></li>'}).join('')+'</ol>';ep.appendChild(c)})}
 function drawDup(){listUl('dup',S.D,function(x){return esc(x)},function(i){S.D.splice(i,1);changed()})}
 function drawAll(){drawIdeas();drawSum();drawShoot();drawCal();drawEdit();drawDup()}
 
