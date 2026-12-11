@@ -1025,3 +1025,17 @@ pill=function(f){return FN[f]?'<span class="pill p-'+f+'">'+FN[f]+'</span>':'<sp
 
 drawAll();loadTK(true);
 })();</script>
+<script>(function(){/* สรุปวันถ่าย: วันที่ · คลินิก/สาขา · เวลา (เพิ่มช่องเวลาในฟอร์มวันถ่าย) */
+function tmOf(s){if(s.tm)return s.tm;var w=String(s.who||'')+' '+String(s.n||''),m=/(\d{1,2})[:.](\d{2})\s*(?:น\.?)?/.exec(w);if(m)return two(+m[1])+':'+m[2];m=/(\d{1,2})\s*โมง/.exec(w);if(m){var h=+m[1];if(/บ่าย/.test(w.slice(Math.max(0,m.index-5),m.index)))h+=12;return two(h)+':00'}return ''}
+function be(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+two((+p[0]+543)%100)}
+function line(s){var ss=s.c==='SS'||/งาน SS/.test(s.who||''),br=String(s.br||'').replace(/^SS\s*·\s*/,'').trim(),bc=s.bc||'';var place=(ss?'SS':'DP')+(br&&br!==bc?' '+br:'')+(bc?' ('+bc+')':'');var t=tmOf(s);return be(s.d)+' - '+place+(t?' · '+t+' น.':'')}
+function copy(t,b){var done=function(){var o=b.textContent;b.textContent='คัดลอกแล้ว';setTimeout(function(){b.textContent=o},1500)};if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,function(){});else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}}
+var oC=drawCal;drawCal=function(){var x=oC.apply(this,arguments);var box=$('shs');if(!box||calMode!=='shoot')return x;var cm=document.querySelector('#cal .cm');if(!cm)return x;var mt=cm.textContent.trim().split(' '),mi=MNAME.indexOf(mt[0]),key=mt[1]+'-'+two(mi+1);
+var ss=S.S.filter(function(s){return (s.d||'').slice(0,7)===key}).sort(function(a,b){return a.d<b.d?-1:1});if(!ss.length)return x;var txt=ss.map(line).join('\n');var pre=box.querySelector('pre');if(pre)pre.textContent=txt;
+var cp=Array.prototype.filter.call(box.querySelectorAll('.cpb'),function(b){return b.textContent==='คัดลอก'})[0];if(cp){var nb=cp.cloneNode(true);nb.onclick=function(e){e.stopPropagation();copy(txt,nb)};cp.parentNode.replaceChild(nb,cp)}return x};
+var oE=editShoot;editShoot=function(c,day){oE(c,day);var sd=$('s-d'),ok=$('s-ok');if(!sd||!ok)return;var s=c?S.S.filter(function(x){return x.c===c})[0]:null;
+var w=document.createElement('div');w.innerHTML='<label for="s-tm">เวลาถ่าย</label><input type="time" id="s-tm" value="'+esc(s?tmOf(s):'')+'">';var b=sd.closest('div');b.parentNode.insertBefore(w,b.nextSibling);
+var o=ok.onclick;ok.onclick=function(){var tm=$('s-tm').value,d=sd.value,bc=($('s-bc')||{}).value||'';var r=o.apply(this,arguments);
+function put(){var t=s||S.S.filter(function(x){return x.d===d&&(x.bc||'')===bc.trim().toUpperCase()})[0];if(!t)return false;if((t.tm||'')!==tm){if(tm)t.tm=tm;else delete t.tm;changed()}return true}
+if(!put())setTimeout(put,3500);return r}};
+drawCal()})();</script>
