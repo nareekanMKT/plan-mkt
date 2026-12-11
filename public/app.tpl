@@ -951,7 +951,7 @@ askOk(nv?'ติ๊กว่าโพสต์แล้ว':'เอาติ๊�
 function shK(k){return S.S.filter(function(s){return s.d===k&&!s.cp})}
 function offK(k){return S.O.filter(function(o){return o.d===k&&!/ชิชา/.test(o.l||'')})}
 function clash(k,E){E=E||edMap();var es=E[k]||[];if(!es.length)return null;var w=[],sh=shK(k),of=offK(k),cs='#'+es.map(function(r){return r.code||r.t}).join(', #');
-if(sh.length)w.push('วันถ่าย ('+sh.map(function(s){return s.bc||'-'}).join(', ')+') แต่มีตัด '+es.length+' คลิป: '+cs);
+if(sh.length&&es.length>1)w.push('วันถ่าย ('+sh.map(function(s){return s.bc||'-'}).join(', ')+') แต่มีตัด '+es.length+' คลิป: '+cs);
 if(of.length)w.push((of[0].l||'ไข่มุกหยุด')+' แต่มีตัด '+es.length+' คลิป: '+cs);return w.length?w:null}
 function warnBox(w){return '<div class="rv-w" role="alert" style="margin:8px 0;padding:8px 12px;border-radius:8px;background:#fde7e3;color:#8a2412;border:1px solid #e8a294;font-size:13px">⚠ '+w.map(esc).join('<br>⚠ ')+'</div>'}
 function calDays(cb){var cal=$('cal');if(!cal)return;var y=0,m=0;Array.prototype.forEach.call(cal.children,function(el){if(el.classList.contains('cm')){var p=el.textContent.trim().split(' ');m=MNAME.indexOf(p[0])+1;y=+p[1];return}
@@ -965,7 +965,7 @@ if(calMode==='shoot'&&b.classList.contains('sh')){var s=S.S.filter(function(q){r
 });return x};
 
 var oSD=showDay;showDay=function(k){var x=oSD.apply(this,arguments);var det=$('det');if(!det)return x;var w=clash(k);
-if(w){var h=det.querySelector('.dd');var d=document.createElement('div');d.innerHTML=warnBox(w.concat(['ไข่มุกเป็นทั้งคนถ่ายและคนตัด จึงไม่ตัดในวันถ่ายหรือวันหยุด ย้ายวันตัดของคลิปเหล่านี้']));if(h)h.parentNode.insertBefore(d.firstChild,h.nextSibling)}
+if(w){var h=det.querySelector('.dd');var d=document.createElement('div');d.innerHTML=warnBox(w.concat(['กฎ: วันถ่ายตัดได้ไม่เกิน 1 คลิป และไม่ตัดในวันหยุด ย้ายวันตัดของคลิปที่เกิน']));if(h)h.parentNode.insertBefore(d.firstChild,h.nextSibling)}
 S.S.forEach(function(s){if(s.d!==k)return;var re=new RegExp('(ถ่ายครั้งที่ '+String(s.c).replace('T','').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' [^\\n]*?)\\d+ คลิป');Array.prototype.forEach.call(det.querySelectorAll('li,div.item>div'),function(el){var tn=el.firstChild;if(tn&&tn.nodeType===3&&re.test(tn.nodeValue))tn.nodeValue=tn.nodeValue.replace(re,'$1'+shotCnt(s)+' คลิป')})});
 /* วันหยุดไข่มุก: ลงที่ปฏิทินงานที่เดียว ใส่เหตุผลได้ */
 Array.prototype.forEach.call(det.querySelectorAll('button'),function(b){if(b.textContent==='+ ไข่มุกหยุดวันนี้')b.onclick=function(){offDlg(k)}});return x};
@@ -1000,7 +1000,7 @@ var lc=document.querySelector('label[for="e-code"]');if(lc)lc.textContent='เ�
 if(t){var st=$('e-st'),v=stOfTask(t);if(st){if(v&&!(r.st==='ต้องทำ AW'&&v==='ผ่านแล้ว')){if(!Array.prototype.some.call(st.options,function(o){return o.value===v}))st.insertAdjacentHTML('beforeend','<option>'+esc(v)+'</option>');st.value=v;st.disabled=true}var ls=document.querySelector('label[for="e-st"]');if(ls)ls.innerHTML='สถานะ (จาก Task Status No. '+esc(t.n)+' · แก้ที่หน้า Task Status)'}
 var u=url1(t.l),lk=$('e-lk');if(u&&lk){lk.value=u;lk.disabled=true;var ll=document.querySelector('label[for="e-lk"]');if(ll)ll.textContent='ลิงก์งานที่เสร็จแล้ว (จาก Task Status · แก้ที่หน้า Task Status)'}}
 var ok=$('e-ok'),o=ok&&ok.onclick,sure=false;if(!ok)return;var ed=$('e-ed');if(ed)ed.addEventListener('change',function(){sure=false;var b=$('rv-pw');if(b)b.remove();ok.textContent='บันทึก'});
-ok.onclick=function(){var k=ed&&ed.value;if(sure||!k)return o.apply(this,arguments);var w=[],sh=shK(k),of=offK(k);if(sh.length)w.push(fw(k)+' เป็นวันถ่าย ('+sh.map(function(s){return s.bc||'-'}).join(', ')+') ไข่มุกไม่ตัดในวันถ่าย');if(of.length)w.push(fw(k)+' '+(of[0].l||'ไข่มุกหยุด'));
+ok.onclick=function(){var k=ed&&ed.value;if(sure||!k)return o.apply(this,arguments);var w=[],sh=shK(k),of=offK(k);if(sh.length&&(edMap()[k]||[]).filter(function(x){return x.id!==(r&&r.id)}).length>=1)w.push(fw(k)+' เป็นวันถ่าย ('+sh.map(function(s){return s.bc||'-'}).join(', ')+') ไข่มุกตัดในวันถ่ายได้ไม่เกิน 1 คลิป (วันนั้นมีตัดอยู่แล้ว '+(edMap()[k]||[]).filter(function(x){return x.id!==(r&&r.id)}).length+' คลิป)');if(of.length)w.push(fw(k)+' '+(of[0].l||'ไข่มุกหยุด'));
 if(!w.length)return o.apply(this,arguments);sure=true;var d=document.createElement('div');d.id='rv-pw';d.innerHTML=warnBox(w.concat(['เลือกวันตัดใหม่ หรือกด "บันทึกทั้งที่ชน"']));ok.parentNode.parentNode.insertBefore(d,ok.parentNode);ok.textContent='บันทึกทั้งที่ชน'}};
 
 /* ---------- ข้อ 4: ฟอร์มวันถ่าย เลือกสาขาจาก dropdown · วันเริ่มตัด = วันถัดจากวันถ่าย · เตือนวันถ่ายที่มีตัด ---------- */
@@ -1016,7 +1016,7 @@ if(es){es.addEventListener('change',function(){mine=true});var upd=function(){if
 var cpw=document.createElement('div');cpw.className='w';cpw.innerHTML='<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink)"><input type="checkbox" id="s-cp" style="width:auto"'+(s&&s.cp?' checked':'')+'>เป็นแค่แพลนของชิชา (ไข่มุกไม่ได้ถ่าย ไม่นับเป็นวันชนกับวันตัด)</label>';w.parentNode.insertBefore(cpw,w);
 var o=ok.onclick,sure=false;sd.addEventListener('change',function(){sure=false;var x=$('rv-sw');if(x)x.remove()});
 ok.onclick=function(){if(!sel.value&&(bad||!bc.value.trim())){sel.focus();return}var cpv=$('s-cp').checked,self=this,args=arguments,go=function(){var r=o.apply(self,args);var t=S.S.filter(function(x){return x.c===(s?s.c:'')||(!s&&x.d===sd.value&&x.bc===bc.value.trim().toUpperCase())})[0];if(t&&!!t.cp!==cpv){if(cpv)t.cp=true;else delete t.cp;changed()}return r};var k=sd.value;if(sure||!k||cpv)return go();var es2=edMap()[k]||[],of=offK(k),w2=[];
-if(es2.length)w2.push(fw(k)+' มีตัดอยู่แล้ว '+es2.length+' คลิป (#'+es2.map(function(r){return r.code||r.t}).join(', #')+') ไข่มุกถ่ายและตัดวันเดียวกันไม่ได้ ต้องย้ายวันตัด');if(of.length)w2.push(fw(k)+' '+(of[0].l||'ไข่มุกหยุด'));
+if(es2.length>1)w2.push(fw(k)+' มีตัดอยู่แล้ว '+es2.length+' คลิป (#'+es2.map(function(r){return r.code||r.t}).join(', #')+') วันถ่ายตัดได้ไม่เกิน 1 คลิป ต้องย้ายวันตัด');if(of.length)w2.push(fw(k)+' '+(of[0].l||'ไข่มุกหยุด'));
 if(!w2.length)return go();sure=true;var d=document.createElement('div');d.id='rv-sw';d.innerHTML=warnBox(w2.concat(['เปลี่ยนวันถ่าย หรือกด "บันทึกทั้งที่ชน"']));ok.parentNode.parentNode.insertBefore(d,ok.parentNode);ok.textContent='บันทึกทั้งที่ชน'}};
 
 /* ---------- ข้อ 5: การ์ดคอนเทนต์ไม่ขึ้น undefined ---------- */
