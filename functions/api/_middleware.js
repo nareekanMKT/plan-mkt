@@ -181,7 +181,7 @@ function taskMessages(body, before, after) {
       const link = oneLink(cur.l);
       out.push({ cat: 'send', text:
         `เด่นทอง Update คร้าบ @ten\n: ${verb}โดยน้อง ${editor} ครับผม\n\n` +
-          `สถานะ: ${st(cur.s)}ครับ\n${cur.t || title}${link ? '\n' + link : ''}` });
+          `สถานะ: ${st(cur.s)}ครับ${cur.s === 'Approved' ? ' ✅' : ''}\n${cur.t || title}${link ? '\n' + link : ''}` });
     }
   } else if (f.p && f.p !== old.p) {
     out.push({ cat: 'post', text: `${HEAD}อัปเดตการโพสต์ครับผม\n${title}\nโพสต์: ${st(f.p)}` });
