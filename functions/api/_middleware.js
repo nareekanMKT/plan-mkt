@@ -292,7 +292,7 @@ async function syncTasks(request, before, after) {
   for (const r of fresh) {
     if (have.has(String(r.code))) continue;
     const s = (after.S || []).find((x) => x.c === r.sh);
-    const t = `VDO DP${s && s.bc ? ' (' + s.bc + ')' : ''} x ${r.t || ''}`;
+    const t = `VDO DP${s && s.bc ? ' (' + s.bc + ')' : ''} x  ${r.t || ''}`;
     const res = await fetch(new URL('/api/tasks', request.url), {
       method: 'POST',
       headers: {
