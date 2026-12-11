@@ -65,6 +65,7 @@ const TAG_RE = /ten|เท็น/i;
 const TAGS = [
   { key: 'ten', at: '@ten', re: TAG_RE },
   { key: 'chiyue', at: '@chiyue 𓍯𓂃', re: /chiyue/i },
+  { key: 'kaimook', at: '@kaimook', re: /kaimook|ไข่มุก/i },
 ];
 async function findTags(env) {
   if (!env.DENTHONG) return [];
@@ -239,6 +240,43 @@ function shootMessages(before, after) {
   return out;
 }
 
+// ---------- ลงแพลนตัด (หน้า /api/state) ----------
+// คลิปอยู่ในแพลนตัดเมื่อมีวันลง (d) และวันตัด (ed) และถ่ายแล้ว (สถานะไม่ใช่ ยังไม่ถ่าย หรือถึงวันถ่ายแล้ว) — เหมือน edMap() ในหน้าเว็บ
+function onEditPlan(state) {
+  const sd = {};
+  ((state && state.S) || []).forEach((s) => { sd[s.c] = s.d; });
+  const now = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+  const out = {};
+  ((state && state.P) || []).forEach((r) => {
+    if (!r.d || !r.ed) return;
+    if (r.st === 'ยังไม่ถ่าย' && !(sd[r.sh] && sd[r.sh] <= now)) return;
+    out[r.id || r.code || r.t] = r;
+  });
+  return out;
+}
+// มีคลิปใหม่เข้าแพลนตัด: แจ้งหนึ่งข้อความต่อวันถ่าย พร้อมสรุปคลิปทั้งหมดของวันถ่ายนั้นที่อยู่ในแพลนตัด
+function editPlanMessages(before, after) {
+  if (!before || !before.P || !after || !after.P) return [];
+  const was = onEditPlan(before);
+  const now = onEditPlan(after);
+  const fresh = Object.keys(now).filter((k) => !was[k]).map((k) => now[k]);
+  const rounds = [...new Set(fresh.map((r) => r.sh).filter(Boolean))];
+  const out = [];
+  for (const c of rounds) {
+    const s = (after.S || []).find((x) => x.c === c);
+    if (!s) continue;
+    const pre = s.c === 'SS' || /งาน SS/.test(s.who || '') ? 'SS' : 'DP';
+    const bc = s.bc || '-';
+    const clips = Object.values(now).filter((r) => r.sh === c)
+      .sort((a, b) => (+a.code || 0) - (+b.code || 0))
+      .map((r) => `${r.code ? r.code + ' ' : ''}VDO ${pre} (${bc}) x ${r.t || ''}`);
+    out.push({ cat: 'edplan', text:
+      `เด่นทอง Update คร้าบ\n: งานถ่ายวันที่ ${thaiDate(s.d)} ${pre} (${bc})\nลงแพลนตัดแล้วครับ @kaimook\n\n` +
+        `สรุปงานถ่ายทั้งหมด\n${clips.join('\n')}` });
+  }
+  return out;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -278,11 +316,12 @@ export async function onRequest(context) {
           const after = body.op === 'add' ? await readJson(request, '/api/tasks') : null;
           texts = taskMessages(body, before, after);
         } else if (kind === 'state' && body) {
-          texts = shootMessages(before, body);
+          texts = shootMessages(before, body).concat(editPlanMessages(before, body));
         }
         const settings = await loadSettings(env);
         if (!settings.on || inQuietTime(settings)) return;
-        texts = texts.filter((m) => settings.cats.includes(m.cat)).map((m) => m.text);
+        // แจ้งลงแพลนตัดเสมอ (เหมือนส่งงาน) ไม่ขึ้นกับหมวดที่เลือก
+        texts = texts.filter((m) => m.cat === 'edplan' || settings.cats.includes(m.cat)).map((m) => m.text);
         console.log('LINE alert', kind, body && body.op, texts.length);
         await pushLine(env, texts);
       } catch (e) {
