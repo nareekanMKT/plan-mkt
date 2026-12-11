@@ -277,6 +277,35 @@ function editPlanMessages(before, after) {
   return out;
 }
 
+// คลิปใหม่ในแพลนตัดที่มีเลขแล้วแต่ยังไม่มีในชีต Task Status: เพิ่มลงชีตให้ (No. = เลขคลิป)
+async function syncTasks(request, before, after) {
+  if (!before || !before.P || !after || !after.P) return;
+  const was = onEditPlan(before);
+  const now = onEditPlan(after);
+  const fresh = Object.keys(now).filter((k) => !was[k]).map((k) => now[k])
+    .filter((r) => /^\d+$/.test(String(r.code || '')))
+    .sort((a, b) => +a.code - +b.code);
+  if (!fresh.length) return;
+  const tasks = await readJson(request, '/api/tasks');
+  if (!tasks || !tasks.rows) return;
+  const have = new Set(tasks.rows.map((x) => String(x.n)));
+  for (const r of fresh) {
+    if (have.has(String(r.code))) continue;
+    const s = (after.S || []).find((x) => x.c === r.sh);
+    const t = `VDO DP${s && s.bc ? ' (' + s.bc + ')' : ''} x ${r.t || ''}`;
+    const res = await fetch(new URL('/api/tasks', request.url), {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-denthong': 'skip',
+        ...(request.headers.get('Authorization') ? { Authorization: request.headers.get('Authorization') } : {}),
+      },
+      body: JSON.stringify({ op: 'add', f: { n: String(r.code), t, c: 'Kaimook', e: 'Not know', s: 'In Queue', p: 'In Queue', l: '', d: '' } }),
+    });
+    console.log('task sync', r.code, res.status);
+  }
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -317,6 +346,7 @@ export async function onRequest(context) {
           texts = taskMessages(body, before, after);
         } else if (kind === 'state' && body) {
           texts = shootMessages(before, body).concat(editPlanMessages(before, body));
+          try { await syncTasks(request, before, body); } catch (e) { console.log('task sync failed', e); }
         }
         const settings = await loadSettings(env);
         if (!settings.on || inQuietTime(settings)) return;
