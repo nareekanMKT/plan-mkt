@@ -835,3 +835,15 @@ drawCal()})();</script>
 var oA=window.lineAsk;window.lineAsk=function(t,l){if(skip){tkSay('บันทึกแล้ว และส่งเข้า LINE กลุ่มอัตโนมัติ');return}return oA(t,l)};
 var oP=tkPatch;tkPatch=function(r,f){skip=AUTO;try{oP(r,f)}finally{skip=false}};
 var oS=tkSend;tkSend=function(b,ok){var pv=skip;if(b&&b.op==='add')skip=AUTO;try{return oS(b,ok)}finally{skip=pv}}})();</script>
+<script>(function(){/* แพลนตัด: ติ๊ก ✓ ท้ายคลิปที่อัปลิงก์งานในหน้า Task Status แล้ว (จับคู่จากเลขคลิป = No. ในชีต) */
+var st=document.createElement('style');st.textContent='.sc li .edk{margin-left:auto;flex:none;align-self:flex-start;width:22px;height:22px;border-radius:50%;background:#2f6b4f;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;text-decoration:none}.sc li.eddone>span{opacity:.6}';document.head.appendChild(st);
+function mark(){var g=document.getElementById('ep');if(!g)return;var by={};(TK||[]).forEach(function(t){if(/^https?:/i.test(String(t.l||'').trim()))by[String(t.n)]=t});
+var pc={};(S.P||[]).forEach(function(p){if(p.code)pc[String(p.code)]=String(p.tk||p.code)});
+g.querySelectorAll('.sc ol li').forEach(function(li){var b=li.querySelector('b');if(!b)return;var o=li.querySelector('.edk');if(o)o.remove();li.classList.remove('eddone');var c=b.textContent.trim(),t=by[pc[c]||c];if(!t)return;
+var k=document.createElement('a');k.className='edk';k.textContent='✓';k.href=String(t.l).trim().split(/[\s,]+/)[0];k.target='_blank';k.rel='noopener noreferrer';k.title='ตัดแล้ว · '+(TK_TH[t.s]||t.s||'');li.classList.add('eddone');li.appendChild(k)})}
+var last=0;function pull(){if(Date.now()-last<20000){mark();return}last=Date.now();fetch('/api/tasks',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.rows){TK=j.rows;mark()}}).catch(function(){})}
+var oE=drawEdit;drawEdit=function(){oE();mark();pull()};
+var oT=drawTask;drawTask=function(){var r=oT.apply(this,arguments);mark();return r};
+window.addEventListener('hashchange',function(){if(location.hash==='#edit'){last=0;pull()}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&location.hash==='#edit'){last=0;pull()}});
+pull()})();</script>
