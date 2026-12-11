@@ -270,7 +270,7 @@ function editPlanMessages(before, after) {
     const clips = Object.values(now).filter((r) => r.sh === c)
       .sort((a, b) => (+a.code || 0) - (+b.code || 0))
       .map((r) => `${r.code ? r.code + ' ' : ''}VDO ${pre} (${bc}) x ${r.t || ''}`);
-    out.push({ cat: 'edplan', text:
+    out.push({ cat: 'edplan', key: `${c}|${s.d}`, text:
       `เด่นทอง Update คร้าบ\n: งานถ่ายวันที่ ${thaiDate(s.d)} ${pre} (${bc})\nลงแพลนตัดแล้วครับ @kaimook\n\n` +
         `สรุปงานถ่ายทั้งหมด\n${clips.join('\n')}` });
   }
@@ -321,7 +321,17 @@ export async function onRequest(context) {
         const settings = await loadSettings(env);
         if (!settings.on || inQuietTime(settings)) return;
         // แจ้งลงแพลนตัดเสมอ (เหมือนส่งงาน) ไม่ขึ้นกับหมวดที่เลือก
-        texts = texts.filter((m) => m.cat === 'edplan' || settings.cats.includes(m.cat)).map((m) => m.text);
+        texts = texts.filter((m) => m.cat === 'edplan' || settings.cats.includes(m.cat));
+        // วันถ่ายเดียวกันแจ้งลงแพลนตัดแค่ครั้งเดียว (จำไว้ใน KV 'edplan_sent')
+        const eds = texts.filter((m) => m.cat === 'edplan');
+        if (eds.length && env.DENTHONG) {
+          let sent = ['T2|2026-12-10'];
+          try { sent = (await env.DENTHONG.get('edplan_sent', 'json')) || sent; } catch {}
+          texts = texts.filter((m) => m.cat !== 'edplan' || !sent.includes(m.key));
+          const add = texts.filter((m) => m.cat === 'edplan').map((m) => m.key);
+          if (add.length) await env.DENTHONG.put('edplan_sent', JSON.stringify([...sent, ...add].slice(-300)));
+        }
+        texts = texts.map((m) => m.text);
         console.log('LINE alert', kind, body && body.op, texts.length);
         await pushLine(env, texts);
       } catch (e) {
