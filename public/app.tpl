@@ -1046,5 +1046,5 @@ iM=K;sX=K;hX=K;drawFm();drawAll();
 pick($('ed-y'),String(Y));pick($('ed-m'),String(M));
 pick(document.querySelector('#aw-m select'),K)})();</script>
 <script>(function(){/* ไม่แสดงเลขรอบถ่ายภายใน (ครั้งที่ 13) ให้เห็นแค่ ถ่าย สาขา */
-function clean(root){if(!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(/ครั้งที่ \S+ · /.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/ครั้งที่ \S+ · /g,'')}}
+function clean(root){if(!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while(n=w.nextNode()){if(/ครั้งที่ \S+ · /.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/ครั้งที่ \S+ · /g,' ')}}
 var oS=showDay;showDay=function(){var x=oS.apply(this,arguments);clean($('det'));return x};clean($('det'))})();</script>
