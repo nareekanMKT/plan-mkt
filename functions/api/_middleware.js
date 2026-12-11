@@ -248,7 +248,7 @@ function onEditPlan(state) {
   const now = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
   const out = {};
   ((state && state.P) || []).forEach((r) => {
-    if (!r.d || !r.ed) return;
+    if (!r.ed) return;
     if (r.st === 'ยังไม่ถ่าย' && !(sd[r.sh] && sd[r.sh] <= now)) return;
     out[r.id || r.code || r.t] = r;
   });
