@@ -1274,3 +1274,23 @@ if(o.value==='ต้องทำ AW'&&c)b.style.cssText='border-color:var(--bad)
 b.onclick=function(){s.value=o.value;s.dispatchEvent(new Event('change',{bubbles:true}))};box.appendChild(b)})}
 MQ.addEventListener?MQ.addEventListener('change',run):MQ.addListener(run);
 run()})();</script>
+<script>
+/* ---------- แพลนตัด: แตะเลขคลิป แล้วพิมพ์เลขคลิปอื่น เพื่อสลับวันตัด (เช่น #203 วันที่ 14 ⇄ #198 วันที่ 16) ---------- */
+(function(){var st=document.createElement('style');st.textContent='#ep li b.swc{cursor:pointer;border:1px dashed var(--acc,#2f7fd0);border-radius:6px;padding:0 4px}#ep li.sw-on{flex-wrap:wrap}#ep li b.swc{align-self:flex-start}#ep .swp{flex-basis:100%;margin:6px 0 4px;padding:8px;border-radius:8px;background:#f3f8fd;border:1px solid #cfe0f1;font-size:.92em}#ep .swp input{width:90px;font:inherit;padding:4px 6px;margin-right:6px}#ep .swp .btn{margin:6px 6px 0 0}';document.head.appendChild(st);
+function byCode(v){return S.P.filter(function(x){return String(x.code)===String(v)})[0]}
+function open(li,r){var old=li.querySelector('.swp');if(old){old.remove();li.classList.remove('sw-on');return}Array.prototype.forEach.call(document.querySelectorAll('#ep .swp'),function(x){x.parentNode.classList.remove('sw-on');x.remove()});li.classList.add('sw-on');
+var p=document.createElement('div');p.className='swp';p.innerHTML='เปลี่ยนคลิปที่ตัด '+esc(fw(r.ed))+' เป็นคลิปเลข <input inputmode="numeric" placeholder="เช่น 198"><div class="swi" style="margin-top:6px"></div><button type="button" class="btn sm pri" hidden>สลับ</button><button type="button" class="btn sm">ยกเลิก</button>';
+li.appendChild(p);var inp=p.querySelector('input'),inf=p.querySelector('.swi'),bs=p.querySelectorAll('button'),ok=bs[0],cx=bs[1],o=null;cx.onclick=function(){p.remove();li.classList.remove('sw-on')};
+inp.addEventListener('click',function(e){e.stopPropagation()});
+inp.addEventListener('input',function(){var v=inp.value.trim().replace(/^#/,'');o=null;ok.hidden=true;inf.innerHTML='';if(!v)return;if(v===String(r.code)){inf.textContent='นี่คือคลิปเดิม';return}
+var f=byCode(v);if(!f){inf.innerHTML='<span style="color:var(--bad)">ไม่พบคลิป #'+esc(v)+'</span>';return}o=f;
+var w=[];if(f.d&&r.ed>f.d)w.push('#'+f.code+' จะตัดหลังวันลง ('+fw(f.d)+')');if(r.d&&f.ed&&f.ed>r.d)w.push('#'+r.code+' จะตัดหลังวันลง ('+fw(r.d)+')');
+inf.innerHTML='<b>#'+esc(f.code)+' · '+esc(f.t)+'</b><br>#'+esc(f.code)+' → ตัด '+esc(fw(r.ed))+'<br>#'+esc(r.code)+' → '+(f.ed?'ตัด '+esc(fw(f.ed)):'<span style="color:var(--bad)">ไม่มีวันตัด (ออกจากแพลนตัด)</span>')+(w.length?'<br><span style="color:var(--bad)">⚠ '+w.map(esc).join(' · ')+'</span>':'');
+ok.textContent='สลับ #'+r.code+' ⇄ #'+f.code;ok.hidden=false});
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&o)ok.click();if(e.key==='Escape')cx.click()});
+ok.onclick=function(){if(!o)return;var a=r.ed;r.ed=o.ed||'';o.ed=a;changed()};inp.focus()}
+function hook(){var ep=$('ep');if(!ep)return;Array.prototype.forEach.call(ep.querySelectorAll('li'),function(li){var b=li.querySelector('b');if(!b||b.dataset.sw)return;var m=/\d+/.exec(b.textContent),r=m&&byCode(m[0]);if(!r||!r.ed)return;
+b.dataset.sw='1';b.classList.add('swc');b.title='แตะเพื่อเปลี่ยนเป็นคลิปอื่น';b.onclick=function(e){e.stopPropagation();open(li,r)}})}
+var oDE2=drawEdit;drawEdit=function(){var x=oDE2.apply(this,arguments);hook();return x};hook();
+var hd=document.querySelector('#ep');if(hd&&!document.getElementById('sw-tip')){var t=document.createElement('div');t.id='sw-tip';t.className='note';t.style.margin='4px 0 8px';t.textContent='แตะเลขคลิปในกรอบประ เพื่อเปลี่ยนเป็นคลิปอื่น (ใส่เลข แล้วสลับวันตัดให้)';hd.parentNode.insertBefore(t,hd)}})();
+</script>
