@@ -1312,3 +1312,56 @@ var oSMD=showModeDay;showModeDay=function(k){var x=oSMD.apply(this,arguments);if
 Array.prototype.forEach.call(det.querySelectorAll('.item'),function(it){var d=it.firstElementChild,eb=it.querySelector('button');if(!d||!eb||it.dataset.sw)return;var m=/^\s*(\d+)\s*·/.exec(d.textContent),r=m&&byCode(m[1]);if(!r||r.ed!==k)return;
 it.dataset.sw='1';var b=document.createElement('button');b.type='button';b.className='btn sm';b.style.cssText='margin:6px 0 0 6px';b.textContent='เปลี่ยนคลิป';b.onclick=function(){panel(it,r)};eb.parentNode.insertBefore(b,eb.nextSibling)});return x}})();
 </script>
+<script>
+/* ---------- แพลนตัด + ปฏิทินตัด: ปุ่ม "เพิ่มคลิปที่จะตัด" (บรรทัดละคลิป รันเลขต่อจาก No. ล่าสุดในชีต จัดวันตัดวันละไม่เกิน 3) · ฟอร์มแก้คลิปมีปุ่มรันเลข ---------- */
+(function(){var MAXD=3;
+function ymd(d){return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())}
+function addD(s,n){var d=pd(s);d.setDate(d.getDate()+n);return ymd(d)}
+function today(){return ymd(new Date())}
+function clean(l){return String(l||'').replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').replace(/^\s*(?:#?\d+\s+)?VDO\s+(?:DP|SS)\s*(?:\([^)]*\))?\s*x\s*/i,'').replace(/\s+/g,' ').trim()}
+function norm(t){return clean(t).toLowerCase()}
+function lines(v){return String(v||'').split(/\n/).map(clean).filter(Boolean)}
+function maxCode(rows){var m=0;(rows||[]).forEach(function(t){var v=+String(t.n||'').trim();if(v>m)m=v});S.P.forEach(function(r){if(/^\d+$/.test(String(r.code||''))&&+r.code>m)m=+r.code});return m}
+function getRows(){return fetch('/api/tasks',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!j||!j.rows)throw 0;TK=j.rows;return j.rows})}
+/* ความจุวันตัด: อาทิตย์/ไข่มุกหยุด = 0 · วันถ่ายของไข่มุก = 1 · วันปกติ = 3 */
+function cap(k){if(pd(k).getDay()===0)return 0;if(S.O.some(function(x){return x.d===k&&!/ชิชา/.test(x.l||'')}))return 0;if(S.S.some(function(x){return x.d===k&&!x.cp}))return 1;return MAXD}
+function plan(n,start){var load={};S.P.forEach(function(r){if(r.ed&&!(r.st==='ยังไม่ถ่าย'&&!r.code))load[r.ed]=(load[r.ed]||0)+1});var out=[],k=start,g=0;
+while(out.length<n&&g++<400){if((load[k]||0)<cap(k)){load[k]=(load[k]||0)+1;out.push(k)}else k=addD(k,1)}return out}
+function rounds(){var t=today();return S.S.filter(function(s){return !s.cp&&s.d&&s.d<=addD(t,1)}).sort(function(a,b){return a.d<b.d?1:-1})}
+function openAdd(day){var rs=rounds(),start=day||today();if(start<today()&&!day)start=today();
+openDlg('<h3>เพิ่มคลิปที่จะตัด</h3><div class="fg">'+
+'<div class="w"><label for="ae-t">ชื่อคลิป (บรรทัดละคลิป · ระบบให้เลขต่อจากเลขล่าสุดในชีต และลงแพลนตัดให้เอง)</label><textarea id="ae-t" rows="5" placeholder="เช่น&#10;รากฟันเทียมเจ็บไหม&#10;ทำรากฟันเทียมกี่วันเสร็จ"></textarea><div id="ae-u" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>'+
+'<div><label for="ae-sh">มาจากวันถ่าย</label><select id="ae-sh"><option value="">ไม่ผูกวันถ่าย</option>'+rs.map(function(s){return '<option value="'+esc(s.c)+'">ถ่าย '+esc(fd(s.d))+' '+esc(s.bc||'')+(s.br?' · '+esc(s.br):'')+'</option>'}).join('')+'</select></div>'+
+'<div><label for="ae-ed">เริ่มตัดวันที่</label><input type="date" id="ae-ed" value="'+esc(start)+'"></div>'+
+'<div class="w"><div id="ae-p" class="dt-h" style="white-space:pre-line"></div></div></div>'+
+'<div class="acts"><button class="btn pri" id="ae-ok">เพิ่มคลิป</button><button class="btn" id="ae-x">ยกเลิก</button></div>');
+var ta=$('ae-t'),sh=$('ae-sh'),ed=$('ae-ed'),pv=$('ae-p'),ok=$('ae-ok'),un=$('ae-u'),rows=null,err='',busy=false;
+/* เลือกวันถ่ายล่าสุดที่ผ่านมาแล้วไว้ก่อน */
+var past=rs.filter(function(s){return s.d<=today()})[0];if(past)sh.value=past.c;
+function sOf(){return S.S.filter(function(x){return x.c===sh.value})[0]}
+function uncoded(){var c=sh.value;if(!c)return [];return S.P.filter(function(r){return r.sh===c&&!r.code&&r.fm!=='a'})}
+function drawU(){var L=uncoded();un.innerHTML=L.length?'<span class="dt-h" style="width:100%">คลิปในรอบถ่ายนี้ที่ยังไม่มีเลข แตะเพื่อเพิ่ม:</span>':'';L.forEach(function(r){var b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent='+ '+r.t;b.onclick=function(){var v=ta.value.replace(/\s+$/,'');if(lines(v).map(norm).indexOf(norm(r.t))<0)ta.value=(v?v+'\n':'')+r.t;prev()};un.appendChild(b)})}
+function prev(){var L=lines(ta.value);if(!L.length){pv.textContent=err;return}var s=sOf(),bc=s?(s.bc||'-'):'-',ds=plan(L.length,ed.value||start),m=rows?maxCode(rows):null;
+pv.textContent=(err?err+'\n':'')+L.map(function(t,i){return (m!=null?'#'+(m+1+i)+' ':'')+'VDO DP ('+bc+') x  '+t+' → ตัด '+(ds[i]?fw(ds[i]):'?')}).join('\n')+(ds.some(function(d){return d!==(ed.value||start)})?'\n(วันละไม่เกิน 3 คลิป ข้ามวันอาทิตย์และวันหยุดไข่มุก วันถ่ายตัดได้ 1 คลิป)':'')}
+ta.oninput=prev;ed.onchange=prev;sh.onchange=function(){drawU();prev()};drawU();
+getRows().then(function(r){rows=r;prev()}).catch(function(){err='ดึงเลขล่าสุดจากชีตไม่ได้';prev()});
+$('ae-x').onclick=closeDlg;
+ok.onclick=function(){var L=lines(ta.value);if(!L.length){ta.focus();ta.setAttribute('placeholder','ใส่ชื่อคลิปก่อน');return}if(busy)return;busy=true;ok.disabled=true;ok.textContent='กำลังเพิ่ม…';
+getRows().then(function(r){var c=sh.value,pool={};uncoded().forEach(function(x){pool[norm(x.t)]=x});
+var todo=L.filter(function(t,i){return L.map(norm).indexOf(norm(t))===i}),ds=plan(todo.length,ed.value||start),n=maxCode(r),made=[];
+todo.forEach(function(t,i){var x=pool[norm(t)];if(!x){x={id:'n'+Date.now().toString(36)+'e'+i,d:'',t:t,f:'A',tr:'',ty:'',ch:'TikTok + FB',fm:'v',src:'new',n:''};S.P.push(x)}
+n++;x.t=t;x.code=String(n);x.sh=c;x.ed=ds[i]||'';x.st='ยังไม่ตัด';made.push(x)});
+closeDlg();changed();if(made.length)setTimeout(function(){setSv('เพิ่ม '+made.length+' คลิปแล้ว #'+made[0].code+(made.length>1?'–'+made[made.length-1].code:'')+' · ลงแพลนตัดแล้ว')},1500)})
+.catch(function(){busy=false;ok.disabled=false;ok.textContent='เพิ่มคลิป';err='ดึงเลขล่าสุดจากชีตไม่ได้ ยังไม่ได้เพิ่มคลิป ลองกดอีกครั้ง';prev()})}}
+window.openAddEdit=openAdd;
+/* ปุ่มบนหน้าแพลนตัด */
+var ep=$('ep');if(ep&&!$('ae-btn')){var bar=document.createElement('div');bar.style.cssText='display:flex;justify-content:flex-end;margin:4px 0 8px';var b=document.createElement('button');b.id='ae-btn';b.className='btn pri';b.textContent='+ เพิ่มคลิปที่จะตัด';b.onclick=function(){openAdd()};bar.appendChild(b);var tip=$('sw-tip')||ep;tip.parentNode.insertBefore(bar,tip)}
+/* ปุ่มในรายการวันของปฏิทินตัด */
+var oSMD=showModeDay;showModeDay=function(k){var x=oSMD.apply(this,arguments);if(calMode!=='edit')return x;var det=$('det');if(!det||det.querySelector('.ae-day'))return x;
+var b=document.createElement('button');b.className='btn sm ae-day';b.style.marginTop='10px';b.textContent='+ เพิ่มคลิปตัดวันนี้';b.onclick=function(){openAdd(k)};det.appendChild(b);return x};
+/* ฟอร์มแก้คลิป: ปุ่มรันเลขถัดไป */
+var oEP=editPost;editPost=function(){var x=oEP.apply(this,arguments);var f=$('e-code');if(!f)return x;var lb=document.querySelector('label[for="e-code"]');if(lb)lb.textContent='เลขคลิป';
+var w=document.createElement('div');w.style.cssText='display:flex;gap:6px';f.parentNode.insertBefore(w,f);w.appendChild(f);var b=document.createElement('button');b.type='button';b.className='btn sm';b.style.whiteSpace='nowrap';b.textContent='รันเลข';b.title='ใส่เลขถัดไปจากเลขล่าสุดในชีต';w.appendChild(b);
+b.onclick=function(){b.disabled=true;b.textContent='…';getRows().then(function(r){f.value=String(maxCode(r)+1);var st=$('e-st');if(st&&st.value==='ยังไม่ถ่าย'&&$('e-ed')&&$('e-ed').value)st.value='ยังไม่ตัด';b.textContent='รันเลข';b.disabled=false}).catch(function(){b.textContent='ดึงเลขไม่ได้';b.disabled=false})};return x};
+})();
+</script>
