@@ -306,6 +306,24 @@ async function syncTasks(request, before, after) {
   }
 }
 
+// โควตาข้อความ LINE ของเดือนนี้: limit = จำนวนที่ส่งได้ (null = ไม่จำกัด) · used = ส่งไปแล้ว
+async function lineQuota(env) {
+  if (!env.LINE_TOKEN) return null;
+  const get = async (path) => {
+    const r = await fetch('https://api.line.me/v2/bot/message/' + path, {
+      headers: { Authorization: `Bearer ${String(env.LINE_TOKEN).trim()}` },
+    });
+    if (!r.ok) throw new Error('LINE ' + r.status);
+    return r.json();
+  };
+  try {
+    const [q, c] = await Promise.all([get('quota'), get('quota/consumption')]);
+    return { limit: q.type === 'limited' ? q.value : null, used: c.totalUsage };
+  } catch (e) {
+    return { error: String(e.message || e) };
+  }
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -314,7 +332,8 @@ export async function onRequest(context) {
     const auto = !!env.LINE_TOKEN && (await allGroups(env)).length > 0;
     const t = await findTag(env);
     const tags = (await findTags(env)).map((x) => x.key + ': ' + x.name);
-    return new Response(JSON.stringify({ auto, tag: t ? t.name : null, tags }), {
+    const quota = await lineQuota(env);
+    return new Response(JSON.stringify({ auto, tag: t ? t.name : null, tags, quota }), {
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     });
   }
