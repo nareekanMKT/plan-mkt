@@ -1349,8 +1349,8 @@ function tRow(n){if(!rows)return null;for(var i=0;i<rows.length;i++)if(String(ro
 var TKS={'In Queue':'ยังไม่ตัด','Editing':'กำลังตัด','For Review':'รอตรวจ','Approved':'ผ่านแล้ว'};
 function olds(){var out=[],seen={};
 S.P.forEach(function(r){if(r.fm==='a')return;var c=String(r.code||'').trim();if(c&&!/^\d+$/.test(c)){var mm=/#\s*(\d+)/.exec(c);c=mm?mm[1]:''}
-/* คลิปที่ยังไม่มีเลข: แสดงเฉพาะที่ยังไม่มีวันตัดและยังไม่เสร็จ */
-if(!c&&(r.ed||DONE.indexOf(r.st)>=0))return;if(c){if(seen[c])return;seen[c]=1}
+/* คลิปที่ยังไม่มีเลข: แสดงเฉพาะที่ยังไม่เสร็จ */
+if(!c&&DONE.indexOf(r.st)>=0)return;if(c){if(seen[c])return;seen[c]=1}
 var t=c?tRow(c):null,tg=[];if(r.ed)tg.push('ตัดอยู่แล้ว '+fd(r.ed));if(t&&t.p==='Posted')tg.push('โพสต์แล้ว');else if(t&&TKS[t.s]&&t.s!=='In Queue')tg.push(TKS[t.s]);else if(r.st&&r.st!=='ยังไม่ตัด')tg.push(r.st);
 var s=S.S.filter(function(x){return x.c===r.sh})[0];out.push({k:'p:'+r.id,c:c,t:r.t,bc:s?s.bc||'':'',tag:tg.join(' · '),r:r})});
 (rows||[]).forEach(function(t){var c=String(t.n||'').trim();if(!/^\d+$/.test(c)||seen[c])return;seen[c]=1;
