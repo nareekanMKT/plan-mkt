@@ -1396,5 +1396,14 @@ var b=document.createElement('button');b.className='btn sm ae-day';b.style.margi
 var oEP=editPost;editPost=function(){var x=oEP.apply(this,arguments);var f=$('e-code');if(!f)return x;var lb=document.querySelector('label[for="e-code"]');if(lb)lb.textContent='เลขคลิป';
 var w=document.createElement('div');w.style.cssText='display:flex;gap:6px';f.parentNode.insertBefore(w,f);w.appendChild(f);var b=document.createElement('button');b.type='button';b.className='btn sm';b.style.whiteSpace='nowrap';b.textContent='รันเลข';b.title='ใส่เลขถัดไปจากเลขล่าสุดในชีต';w.appendChild(b);
 b.onclick=function(){b.disabled=true;b.textContent='…';getRows().then(function(r){f.value=String(maxCode(r)+1);var st=$('e-st');if(st&&st.value==='ยังไม่ถ่าย'&&$('e-ed')&&$('e-ed').value)st.value='ยังไม่ตัด';b.textContent='รันเลข';b.disabled=false}).catch(function(){b.textContent='ดึงเลขไม่ได้';b.disabled=false})};return x};
+/* แพลนถ่าย: คลิปในรอบนี้ที่ยังไม่ลงแพลนตัด ติ๊กแล้วส่งเข้าแพลนตัด (ใส่ชื่อลงช่อง "คลิปที่ถ่ายได้จริง" ให้ ระบบให้เลขและวันตัดตอนบันทึก) */
+var oES=editShoot;editShoot=function(c,day){var x=oES.apply(this,arguments);var got=$('s-got');if(!got||!c)return x;var s=S.S.filter(function(q){return q.c===c})[0];
+var DN=['โพสต์แล้ว','พร้อมโพสต์','ผ่านแล้ว','รอตรวจ'],L=S.P.filter(function(r){return r.sh===c&&r.fm!=='a'&&!r.code&&DN.indexOf(r.st)<0});if(!L.length)return x;
+var on=s&&s.d&&s.d<=today()&&!s.cp,w=document.createElement('div');w.id='s-todo';w.style.cssText='margin-top:6px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;background:var(--card)';
+w.innerHTML='<div class="dt-h" style="margin-bottom:4px">คลิปในรอบนี้ที่ยังไม่ลงแพลนตัด · ติ๊กคลิปที่ถ่ายแล้ว กดบันทึกแล้วระบบให้เลขและลงแพลนตัดให้</div>'+L.map(function(r,i){return '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink);padding:2px 0"><input type="checkbox" data-i="'+i+'" style="width:auto;margin-top:4px"'+(on?' checked':'')+'><span>'+esc(r.t)+(r.ed?' <span class="dt-h">· เดิมตัด '+esc(fd(r.ed))+'</span>':'')+'</span></label>'}).join('');
+got.parentNode.insertBefore(w,got.nextSibling);
+function sync(){var cur=lines(got.value),keep=cur.filter(function(t){return !L.some(function(r){return norm(r.t)===norm(t)})});
+Array.prototype.forEach.call(w.querySelectorAll('input'),function(b){if(b.checked)keep.push(L[+b.dataset.i].t)});got.value=keep.join('\n');got.dispatchEvent(new Event('input'))}
+Array.prototype.forEach.call(w.querySelectorAll('input'),function(b){b.onchange=sync});if(on)setTimeout(sync,0);return x};
 })();
 </script>
