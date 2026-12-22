@@ -1405,5 +1405,13 @@ got.parentNode.insertBefore(w,got.nextSibling);
 function sync(){var cur=lines(got.value),keep=cur.filter(function(t){return !L.some(function(r){return norm(r.t)===norm(t)})});
 Array.prototype.forEach.call(w.querySelectorAll('input'),function(b){if(b.checked)keep.push(L[+b.dataset.i].t)});got.value=keep.join('\n');got.dispatchEvent(new Event('input'))}
 Array.prototype.forEach.call(w.querySelectorAll('input'),function(b){b.onchange=sync});if(on)setTimeout(sync,0);return x};
+/* ปฏิทินตัด: แสดงวันถ่ายทุกวันจากแพลนถ่ายเสมอ แม้วันนั้นมีคลิปตัด (แถบเหลืองซ้าย + ป้าย "ถ่าย สาขา") · รอบที่เป็นแพลนชิชาอย่างเดียวขึ้น (ชิชา) */
+var oDC=drawCal;drawCal=function(){var x=oDC.apply(this,arguments);if(calMode!=='edit')return x;var cal=$('cal');if(!cal)return x;var y=0,m=0;
+Array.prototype.forEach.call(cal.children,function(el){if(el.classList.contains('cm')){var p=el.textContent.trim().split(' ');m=MNAME.indexOf(p[0])+1;y=+p[1];return}
+if(!el.classList.contains('cg')||!m)return;Array.prototype.forEach.call(el.querySelectorAll('button.cd'),function(b){var sp=b.querySelector('span');if(!sp)return;var k=y+'-'+two(m)+'-'+two(+sp.textContent);
+var ss=S.S.filter(function(q){return q.d===k});if(!ss.length)return;var lab='ถ่าย '+ss.map(function(q){return (q.bc||'')+(q.cp?' (ชิชา)':'')}).join(', ');
+var tg=Array.prototype.filter.call(b.querySelectorAll('.tg'),function(t){return t.textContent.trim()==='ถ่าย'})[0];
+if(tg){tg.textContent=lab;return}var t=document.createElement('span');t.className='tg';t.style.color='#8a6d00';t.textContent=lab;sp.insertAdjacentElement('afterend',t);b.style.boxShadow='inset 4px 0 0 var(--warn)'})});return x};
+if(typeof calMode!=='undefined'&&calMode==='edit')drawCal();
 })();
 </script>
